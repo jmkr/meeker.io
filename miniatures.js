@@ -24,13 +24,33 @@ function oval(parent,c,x,y,z,a,b=a,d=a) {
   m.scale.set(a,b,d);
   return m;
 }
+// Keep the workshop's small Three build. Surfaces of revolution and curved
+// rods share a triangle builder, without shipping a second copy of Three.
+function triangles(vertices) {
+  const g = new T.PlaneGeometry();
+  const Attribute = g.attributes.position.constructor;
+  g.setIndex(null);
+  g.deleteAttribute('uv');
+  g.deleteAttribute('normal');
+  g.setAttribute('position',new Attribute(new Float32Array(vertices),3));
+  g.computeVertexNormals();
+  return g;
+}
 function lathe(parent,c,x,y,z,top,bottom,h,sides=48) {
-  return mesh(parent,new T.CylinderGeometry(top,bottom,h,sides),c,x,y,z);
+  const vertices=[];
+  const edge=(r,i,y)=>[r*Math.sin(i*2*pi/sides),y,r*Math.cos(i*2*pi/sides)];
+  for(let i=0;i<sides;i++){
+    const a=edge(bottom,i,-h/2),b=edge(bottom,i+1,-h/2);
+    const d=edge(top,i,h/2),e=edge(top,i+1,h/2);
+    if(bottom)vertices.push(...a,...b,...d, 0,-h/2,0,...b,...a);
+    if(top)vertices.push(...b,...e,...d, 0,h/2,0,...d,...e);
+  }
+  return mesh(parent,triangles(vertices),c,x,y,z);
 }
 function shape(parent,c,x,y,z,points,depth,bevel=.014,holes=[]) {
   const path = a => a.map(([i,j])=>new T.Vector2(i,j));
   const profile = new T.Shape(path(points));
-  for (const h of holes) profile.holes.push(new T.Path(path(h)));
+  for (const h of holes) profile.holes.push(new T.Shape(path(h)));
   const g = new T.ExtrudeGeometry(profile,{depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2});
   g.translate(0,0,-depth/2);
   return mesh(parent,g,c,x,y,z);
@@ -40,8 +60,26 @@ function block(p,c,x,y,z,w,h,d,b=.016) {
   return shape(p,c,x,y,z,[[-a,-k],[a,-k],[a,k],[-a,k]],d-2*b,b);
 }
 function rod(p,c,r,...points) {
-  const curve = new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)));
-  return mesh(p,new T.TubeGeometry(curve,points.length*4,r,8),c);
+  const vertices=[];
+  const path=points.map(v=>new T.Vector3(...v));
+  let axis=new T.Vector3(0,0,1),last;
+  for(let j=0;j<path.length;j++){
+    const dir=path[Math.min(j+1,path.length-1)].clone().sub(path[Math.max(0,j-1)]).normalize();
+    if(Math.abs(dir.dot(axis))>.99)axis.set(1,0,0);
+    const side=dir.clone().cross(axis).normalize();
+    axis=side.clone().cross(dir).normalize();
+    const ring=[];
+    for(let k=0;k<8;k++){
+      const a=k*pi/4;
+      ring.push(path[j].clone().addScaledVector(axis,r*Math.cos(a)).addScaledVector(side,r*Math.sin(a)).toArray());
+    }
+    if(last)for(let k=0;k<8;k++){
+      const next=(k+1)%8;
+      vertices.push(...last[k],...last[next],...ring[k],...ring[k],...last[next],...ring[next]);
+    }
+    last=ring;
+  }
+  return mesh(p,triangles(vertices),c);
 }
 function enamel(p,x,y,z,w,h,draw) {
   const canvas = document.createElement('canvas');
@@ -52,7 +90,7 @@ function enamel(p,x,y,z,w,h,draw) {
   const map = new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
   map.anisotropy=4;
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:0x000000,emissive:0xffffff,emissiveMap:map,roughness:1}));
   return place(p,m,x,y,z);
 }
 function plinth(p,top) {
@@ -215,8 +253,8 @@ function cards(p) {
   const ball=group(p,.82,.465,.99);
   oval(ball,white,0,0,0,.434);
   for(const i of [-1,1]){
-    const point=a=>[i*(.175+.13*Math.sin(a)**2),.43*Math.sin(a)*.79,
-      Math.sqrt(.436**2-(.175+.13*Math.sin(a)**2)**2-(.43*Math.sin(a)*.79)**2)];
+    const point=a=>[i*(.175+.13*Math.sin(a)**2),.43*Math.sin(a)*.69,
+      Math.sqrt(.436**2-(.175+.13*Math.sin(a)**2)**2-(.43*Math.sin(a)*.69)**2)];
     const pts=Array.from({length:15},(_,j)=>point(j*.19-1.33));
     rod(ball,red,.012,...pts);
     for(const [x,y,z] of pts.filter((_,j)=>j%2===0))rod(ball,red,.011,[x-.038,y+.019*i,z],[x+.038,y-.019*i,z]);
@@ -276,7 +314,8 @@ export function makeDisplay(canvas,reduced,fallback) {
   const scene=new T.Scene();
   const camera=new T.OrthographicCamera(-3,3,2.3,-2.3,.1,40);
   camera.position.set(0,4.7,12);camera.lookAt(0,1,0);
-  scene.add(new T.HemisphereLight(0xfff1dc,0xf7c393,1.65));
+  place(scene,new T.DirectionalLight(0xffebd6,1.16),0,2,5);
+  place(scene,new T.DirectionalLight(0xffc98a,.72),-1,-4,2);
   const key=place(scene,new T.DirectionalLight(0xffe7c7,2.18),-4,7,5);
   key.castShadow=true;
   key.shadow.mapSize.set(768,768);
@@ -285,8 +324,12 @@ export function makeDisplay(canvas,reduced,fallback) {
   key.shadow.normalBias=.018;
   place(scene,new T.DirectionalLight(0xffcb89,2.8),3,3,-4);
   place(scene,new T.DirectionalLight(0xb9deff,.64),4,1,2);
-  const floor=new T.Mesh(new T.PlaneGeometry(14,14),new T.ShadowMaterial({opacity:.36}));
-  floor.rotation.x=-pi/2;floor.position.y=-.405;floor.receiveShadow=true;scene.add(floor);
+  const floor=new T.Mesh(new T.PlaneGeometry(5.2,5.2),new T.ShaderMaterial({
+    transparent:true, depthWrite:false,
+    vertexShader:'varying vec2 coord; void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying vec2 coord; void main(){gl_FragColor=vec4(0.,0.,0.,.86*(1.-smoothstep(.2,.49,length(coord-.5))));}'
+  }));
+  floor.rotation.x=-pi/2;floor.position.y=-.405;scene.add(floor);
   const models=new Map();
   let current,angle=0,start=0,playing=false,frame=0,visible=true,held;
   const schedule=()=>{if(!frame && current && visible && !document.hidden)frame=requestAnimationFrame(draw);};

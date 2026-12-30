@@ -118,7 +118,7 @@ export async function init(workshop, saveData) {
     try {
       const {makeDisplay} = await import('./miniatures.js');
       mount(items, makeDisplay);
-    } catch (error) { console.warn('Keeping the project links', error); }
+    } catch (error) { byId("display").hidden = true; document.querySelector(".bench").classList.remove("enhanced"); document.querySelectorAll(".peek").forEach(b => b.remove()); console.warn('Keeping the project links', error); }
   }, {rootMargin:'80% 0px'});
   observer.observe(byId('work'));
 }
