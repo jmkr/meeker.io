@@ -12,11 +12,10 @@
 .q::after{content:"";height:1px;flex:1;background:var(--sep)}
 .bench{display:grid;grid-template-columns:45% 51%;gap:4%;align-items:center;margin-top:22px}
 .now{grid-area:1/1}
-.now li{position:relative;padding:15px 0 17px}
+.now li{position:relative;padding:19px 0 20px}
 .now li+li{border-top:1px solid var(--sep)}
 .now a{font-size:clamp(32px,3.2vw,53px);line-height:1.13;background-size:0 0;padding:0 0 .12em;overflow-wrap:anywhere}
 .now a:is(:hover,:focus-visible),#open:hover{color:#ffe2ae;background-size:120px 5px}
-.now p{font-size:clamp(17px,1.34vw,20px);color:#bba88f;line-height:1.32;margin-top:5px;max-width:43ch;text-wrap:pretty}
 .enhanced li{padding-right:56px}
 .peek{position:absolute;right:0;top:50%;transform:translateY(-50%);width:46px;height:46px;display:grid;place-items:center;border-radius:50%;color:var(--faint)}
 .peek svg{width:20px;height:20px;stroke-width:1.25}
@@ -30,7 +29,7 @@
 #model{width:100%;aspect-ratio:1.32;touch-action:pan-y pinch-zoom;cursor:grab;border-radius:8px;outline-offset:-3px}
 #model:active{cursor:grabbing}
 .turntable button{display:grid;place-items:center;height:48px;width:44px;position:absolute;top:47%;transform:translateY(-50%);color:var(--brass)}
-.turntable button:hover{color:white}
+@media(hover:hover){.turntable button:hover{color:white}}
 .turntable svg{width:22px;stroke-width:1.35}
 #prev{left:-2%}#next{right:-2%}
 #turn-help{display:block;font-size:17px;color:var(--faint);font-style:italic}
@@ -70,8 +69,10 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8%;padding-bottom:85px}
   #display{max-width:470px;margin:0 auto 16px;padding-top:5px}
   #turn-help{font-size:16px}
   #open{font-size:23px}
-  .now li{padding-top:13px;padding-bottom:15px}
-  .now p{font-size:17px;margin-top:3px}
+  .now li{padding-top:11px;padding-bottom:11px}
+  /* The arrows already do this on a phone. */
+  .peek{display:none}
+  .enhanced li{padding-right:0}
   .apps{max-width:250px;gap:12px}
   .was,.con{font-size:19px}
   footer>div+div{margin-top:32px}

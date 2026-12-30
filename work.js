@@ -45,11 +45,6 @@ async function projects() {
     link.href = entry.url;
     link.textContent = entry.name;
     row.append(link);
-    if (entry.blurb) {
-      const note = document.createElement('p');
-      note.textContent = entry.blurb;
-      row.append(note);
-    }
     items.push({ ...entry, row, link });
   }
   if (items.length) list.replaceChildren(...items.map(item => item.row));

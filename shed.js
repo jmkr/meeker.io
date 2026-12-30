@@ -124,13 +124,14 @@ const events=()=>{
 };
 const draw=()=>{pose();if(cur!==was)events();S.updateMatrixWorld();R.setRenderTarget(live);R.setClearColor(0,0);R.clear();R.render(S,cam);show(0)};
 
-// Limit the multisampled surface on large displays. A slow device keeps its
-// cheaper live resolution instead of jumping back up after each interaction.
-const full=()=>Math.min(devicePixelRatio,2,Math.sqrt(2300000/Math.max(1,cv.clientWidth*cv.clientHeight)));let dpr=full(),slow=0;
+// Limit the multisampled surface on large displays. A slow device moves at a
+// cheaper resolution, never below 1.5, and always comes to rest at full sharpness.
+const sharp=()=>Math.min(devicePixelRatio,2,Math.sqrt(5200000/Math.max(1,cv.clientWidth*cv.clientHeight)));
+const full=()=>Math.min(devicePixelRatio,2,Math.sqrt(2300000/Math.max(1,cv.clientWidth*cv.clientHeight)));const least=()=>Math.min(1.5,full());let dpr=full(),slow=0;
 const sizeTo=q=>{const w=cv.clientWidth,h=cv.clientHeight;R.setPixelRatio(q);R.setSize(w,h,false);live.setSize(Math.round(w*q),Math.round(h*q))};
 const tick=now=>{
   const dt=last?Math.min(50,now-last):16.7,k=dt/16.7;
-  if(last){slow=now-last>27?slow+1:Math.max(0,slow-1);if(slow>6&&dpr>1){dpr=Math.max(1,dpr-.25);slow=0;sizeTo(dpr)}}last=now;
+  if(last){slow=now-last>27?slow+1:Math.max(0,slow-1);if(slow>6&&dpr>least()){dpr=Math.max(least(),dpr-.25);slow=0;sizeTo(dpr)}}last=now;
   const to=tap??want;cur+=(to-cur)*(1-Math.pow(1-(tap===null?.14:.085),k));if(held===null){yaw+=vel*k;vel*=Math.pow(.95,k);if(Math.abs(vel)<.0004)vel=0}
   zm+=(zmT-zm)*(1-Math.pow(.84,k));if(Math.abs(zmT-zm)<.0008)zm=zmT;
 
@@ -144,7 +145,7 @@ const tick=now=>{
   if(Math.abs(to-cur)<.0005)cur=to;
   const go=cur!==to||vel!==0||lit!==litT||kick!==0||lean!==0||flashK>0||free||homing||zm!==zmT;
   draw();air.wind(vel*900);if(still)air.once();
-  if(go||held!==null)requestAnimationFrame(tick);else{busy=false;last=0;settle()}
+  if(go||held!==null)requestAnimationFrame(tick);else{busy=false;last=0;slow=0;if(R.getPixelRatio()<sharp()){sizeTo(sharp());draw()}dpr=Math.min(full(),dpr+.125);settle()}
 };
 const goHome=()=>{free=false;homing=true;fv=0;if(Tq.w<0)Tq.set(-Tq.x,-Tq.y,-Tq.z,-Tq.w);const n=Math.hypot(Tq.y,Tq.w);if(n>1e-4){const y=Tq.y/n,w=Tq.w/n;yaw+=2*Math.atan2(y,w);Tq.multiply(qa.set(0,-y,0,w)).normalize()}};
 const go=()=>{stopTrace();if(!busy){busy=true;if(R.getPixelRatio()!==dpr)sizeTo(dpr);requestAnimationFrame(tick)}};
@@ -171,7 +172,7 @@ const startTrace=async()=>{
   }
   await compilation;
   if(ticket!==generation||busy||!traceOK||!onScreen||document.hidden)return;
-  const q=Math.min(dpr,Math.sqrt(1100000/(cv.clientWidth*cv.clientHeight)));
+  const q=full();
   const w=Math.round(cv.clientWidth*q),h=Math.round(cv.clientHeight*q);if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
   UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uLift.value=up.position.y;UT.uPz.value=peg.position.z;UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
   UT.uLC.value.set(key.color.r,key.color.g,key.color.b).multiplyScalar(key.intensity);
@@ -181,17 +182,15 @@ const startTrace=async()=>{
 let strips=2,strip=0;
 const trace=(now,ticket)=>{
   if(!tOn||ticket!==generation)return;
-  if(tLast){
-    const gap=now-tLast;
-    tCount++; tSlow+=gap;
+  // A single hiccup says nothing about the device, so cap it and judge by the
+  // average. Slow going means thinner strips. Only a hopeless average gives up.
+  if(tLast&&(tn>0||strip>1)){
+    tCount++;tSlow+=Math.min(120,now-tLast);
     // Re-evaluate at a sample boundary, never change strip size mid-image.
-    if(gap>160 || (tCount>=6 && !strip)){
-      const ms=tSlow/tCount;
-      tCount=tSlow=0;
-      if(gap>160 || (strips>=8 && ms>65)){
-        traceOK=false;stopTrace();show(0);return;
-      }
-      if(ms>35 && strips<8)strips*=2;
+    if(tCount>=8&&!strip){
+      const ms=tSlow/tCount;tCount=tSlow=0;
+      if(ms>38&&strips<16)strips*=2;
+      else if(ms>95){traceOK=false;stopTrace();show(0);return}
     }
   }
   tLast=now;
@@ -207,7 +206,7 @@ const trace=(now,ticket)=>{
 // ── Size and scroll ───────────────────────────────────────────
 let tapScroll=0;
 const read=()=>{const y=-pin.getBoundingClientRect().top;want=still?1:cl(0,Math.max(1,pin.offsetHeight-stage.offsetHeight),y);if(!still&&Math.abs(y-tapScroll)>8){tapScroll=y;tap=null;zmT=1}if((tap??want)!==cur)go()};
-const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;stopTrace();dpr=Math.min(dpr,full());sizeTo(dpr);cam.aspect=w/h;if(wide())cam.setViewOffset(w,h,-w*.12,0,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
+const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;stopTrace();dpr=Math.min(dpr,full());sizeTo(busy?dpr:sharp());cam.aspect=w/h;if(wide())cam.setViewOffset(w,h,-w*.12,0,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
   pose();S.updateMatrixWorld();cam.updateMatrixWorld();const v=new T.Vector3(0,-FOOT-.62,1.05).project(cam);air.size(stage.clientWidth,stage.clientHeight,(1-v.y)/2*h);if(still){cur=want=1;was=1}read();draw();if(!busy)settle();if(still)air.once()};
 
 // ── Air ───────────────────────────────────────────────────────

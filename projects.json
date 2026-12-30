@@ -1,32 +1,7 @@
 [
-  {
-    "name": "Jetrassic",
-    "url": "https://jetrassic.meeker.io",
-    "model": "fossil",
-    "blurb": "Dig for fossils with Jet, six layers deep."
-  },
-  {
-    "name": "Fetch 50",
-    "url": "https://fetch50.meeker.io",
-    "model": "plate",
-    "blurb": "Spot all fifty states, one license plate at a time."
-  },
-  {
-    "name": "Jet Lag",
-    "url": "https://jetlag.meeker.io",
-    "model": "plane",
-    "blurb": "Follow Jet and me from pit stop to pit stop."
-  },
-  {
-    "name": "Rip Map",
-    "url": "https://rippedmap.com",
-    "model": "cards",
-    "blurb": "See what you paid and what you pulled."
-  },
-  {
-    "name": "Great Card Hunt",
-    "url": "https://cardhunt.meeker.io",
-    "model": "shop",
-    "blurb": "Card shops, road trips and questionable purchases."
-  }
+  { "name": "Jetrassic", "url": "https://jetrassic.meeker.io", "model": "fossil" },
+  { "name": "Fetch 50", "url": "https://fetch50.meeker.io", "model": "plate" },
+  { "name": "Jet Lag", "url": "https://jetlag.meeker.io", "model": "plane" },
+  { "name": "Rip Map", "url": "https://rippedmap.com", "model": "cards" },
+  { "name": "Great Card Hunt", "url": "https://cardhunt.meeker.io", "model": "shop" }
 ]

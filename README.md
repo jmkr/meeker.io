@@ -11,12 +11,11 @@ John Meeker’s personal site. The opening scene is a Japanese timber joint you 
 ```json
 {
   "name": "Field Notes",
-  "url": "https://example.org/notes",
-  "blurb": "Sketches from the road."
+  "url": "https://example.org/notes"
 }
 ```
 
-Only `name` and an HTTPS `url` are required. Keep the optional `blurb` to one short sentence. The build renders the list into HTML and uses the first five names for the page and social descriptions. Edit only the JSON for routine additions.
+Only `name` and an HTTPS `url` are required. The list shows names only. The build renders the list into HTML and uses the first five names for the page and social descriptions. Edit only the JSON for routine additions.
 
 ### Choose a miniature
 
@@ -30,7 +29,7 @@ Leave out `model` and Jet peeks over a wooden sign with the initials of the firs
 | `cards` | Trading cards | Rip Map |
 | `shop` | Card shop | Great Card Hunt |
 
-For a new design, add a function to `builders` in [miniatures.js](miniatures.js) and use its key in the JSON. The function builds into a Three.js group and returns an animation callback. Its first argument rises from 0 to 1 and back to 0. Its second tracks progress from 0 to 1. The display handles rotation, resizing and reduced motion.
+For a new design, add a function to `builders` in [miniatures.js](miniatures.js) and use its key in the JSON. The function builds into a Three.js group and returns an animation callback. Its first argument rises from 0 to 1 and back to 0. Its second tracks progress from 0 to 1. The display handles rotation, resizing and reduced motion. Colors are aged toward the timber automatically. Use `jet()` and `paws()` for Jet: tan coat, white blaze, pink inside the ears, pale blue eyes.
 
 ## Run locally
 
@@ -44,13 +43,13 @@ No package installation is required. An unbuilt checkout reads `projects.json` i
 
 ## Check a preview
 
-Run `node tests/check.mjs` with Node 24. It checks generated HTML, a sample sixth project, animation geometry, Three.js exports, repeated pinch gestures and the removed résumé redirect. Text drawing is simulated. Check final rendering in a browser.
+Run `node tests/check.mjs` with Node 24. It checks generated HTML, a sample sixth project, animation geometry, Three.js exports, repeated pinch gestures and the `/resume` redirect. Text drawing is simulated. Check final rendering in a browser.
 
 - Open [the local layout checks](http://localhost:8000/tests/layout.html) for compact, portrait and landscape views.
 - Drag the timber, tap to separate it, pinch twice and pull the light cord.
-- Follow **Selected work**. Hover a row or tap its eye, then cycle through both ends of the list.
+- Follow **Selected work**. Hover a row or press its eye on a wide screen, use the arrows on a phone, then cycle through both ends of the list.
 - Focus a miniature. Arrow keys turn it, Enter or Space plays it, and Home resets the angle. With reduced motion, play turns it a single step.
-- Disable WebGL and check that the project links still work. With JavaScript disabled on a built preview, check the blurbs too.
+- Disable WebGL and check that the project links still work. Check them with JavaScript disabled on a built preview too.
 
 ## Deploy
 

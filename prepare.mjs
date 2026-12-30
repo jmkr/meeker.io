@@ -10,12 +10,11 @@ function escape(text) {
 
 export function fill(html, entries) {
   if (!Array.isArray(entries) || !entries.length) throw Error('Missing projects');
-  const links = entries.map(({name,url,blurb,model}) => {
+  const links = entries.map(({name,url,model}) => {
     if (typeof name !== 'string' || !name.trim() || !/^https:\/\//.test(url) ||
         new URL(url).protocol !== 'https:') throw Error('Check the project name and HTTPS URL');
-    const note = blurb ? '<p>'+escape(blurb)+'</p>' : '';
     const key = typeof model === 'string' ? escape(model) : '';
-    return '<li data-model="'+key+'"><a href="'+escape(url)+'">'+escape(name)+'</a>'+note+'</li>';
+    return '<li data-model="'+key+'"><a href="'+escape(url)+'">'+escape(name)+'</a></li>';
   });
   const summary = entries.slice(0,5).map(p=>escape(p.name)).join(', ')+'.';
   return html.replace(/(<ul class="now" id="now">)[\s\S]*?<\/ul>/,

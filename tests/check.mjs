@@ -13,15 +13,15 @@ assert.ok(extra.includes('<li data-model=""><a href="https://example.org/notes">
 assert.equal(extra.match(/content="Field Notes,/g).length,2);
 assert.equal(fill(extra,projects),html);
 const escaped = fill(html,[{...sixth,name:'A & B <studio>',url:'https://example.org/?a=1&b=2',
-  model:'"test"',blurb:'Wood & <brass>'}]);
+  model:'"test"'}]);
 assert.ok(escaped.includes('data-model="&quot;test&quot;"'));
-assert.ok(escaped.includes('href="https://example.org/?a=1&amp;b=2">A &amp; B &lt;studio&gt;</a><p>Wood &amp; &lt;brass&gt;</p>'));
+assert.ok(escaped.includes('href="https://example.org/?a=1&amp;b=2">A &amp; B &lt;studio&gt;</a></li>'));
 assert.throws(()=>fill(html,[{...sixth,url:'http://example.org'}]));
 assert.ok(!read('work.css').includes('↗'));
 const list = html.match(/<ul class="now" id="now">([\s\S]*?)<\/ul>/)[1];
 assert.equal(list.match(/<li data-model="[^"]*"><a href="https:\/\//g)?.length,projects.length);
-assert.equal((list.match(/<p>/g) || []).length,projects.filter(p=>p.blurb).length);
-assert.ok(!read('vercel.json').includes('/resume'));
+assert.ok(!list.includes('<p>'));
+assert.equal(JSON.parse(read('vercel.json')).redirects.find(r=>r.source==='/resume')?.permanent,false);
 
 const models=read('miniatures.js');
 for(const [,symbol] of models.matchAll(/\bT\.(\w+)/g))assert.ok(symbol in T,symbol);

@@ -3,6 +3,7 @@ import * as T from './three.min.js';
 
 const ink = 0x192a33, cream = 0xffe6b0, gold = 0xe5a649, red = 0xb52f20;
 const pine = 0x20645b, sky = 0x66b7c6, walnut = 0x662c19, white = 0xfff1d3;
+const tan = 0xdda862, pink = 0xe58f8c, ice = 0x9fdcff, black = 0x17110f;
 const pi = Math.PI;
 function place(parent, obj, x=0, y=0, z=0) {
   obj.position.set(x,y,z);
@@ -10,11 +11,33 @@ function place(parent, obj, x=0, y=0, z=0) {
   return obj;
 }
 const group = (parent,...xyz) => place(parent,new T.Group(),...xyz);
+// Old paint on wood: every color is pulled toward the timber upstairs, with
+// brush streaks and a little grain, so the set belongs in the same workshop.
+const timber = new T.Color(0x6b3d1f);
+const aged = (hex,by=.2) => new T.Color(hex).lerp(timber,by);
+function grain(material) {
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec3 vWood;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvWood=position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>',`#include <common>
+varying vec3 vWood;
+float knot(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float brush(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(knot(i),knot(i+vec3(1,0,0)),f.x),mix(knot(i+vec3(0,1,0)),knot(i+vec3(1,1,0)),f.x),f.y),
+    mix(mix(knot(i+vec3(0,0,1)),knot(i+vec3(1,0,1)),f.x),mix(knot(i+vec3(0,1,1)),knot(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+float streak=brush(vWood*vec3(5.,38.,38.))*.6+brush(vWood*vec3(3.,9.,9.))*.4;
+diffuseColor.rgb*=.8+.34*streak;`);
+  };
+  return material;
+}
 const paints = new Map();
 function mesh(parent,shape,color,...xyz) {
-  if (!paints.has(color)) paints.set(color,new T.MeshStandardMaterial({
-    color,roughness:color===gold ? .34 : .69, metalness:color===gold ? .35 : 0
-  }));
+  if (!paints.has(color)) paints.set(color,grain(new T.MeshStandardMaterial({
+    color:aged(color,[black,ice,pink].includes(color) ? 0 : .2),roughness:color===gold ? .42 : .78, metalness:color===gold ? .35 : 0
+  })));
   const m = new T.Mesh(shape,paints.get(color));
   m.castShadow = m.receiveShadow = true;
   return place(parent,m,...xyz);
@@ -90,7 +113,7 @@ function enamel(p,x,y,z,w,h,draw) {
   const map = new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
   map.anisotropy=4;
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:0x000000,emissive:0xffffff,emissiveMap:map,roughness:1}));
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:0xd8c8b0,map,roughness:.85}));
   return place(p,m,x,y,z);
 }
 function plinth(p,top) {
@@ -108,28 +131,114 @@ function fir(p,x,z,h) {
   lathe(p,walnut,x,h*.24,z,.05,.08,h*.5,8);
   for(let i=0;i<3;i++)lathe(p,[0x17483e,pine,0x438065][i],x,h*(.41+i*.18),z,0,h*(.24-i*.042),.48*h,9);
 }
+// Jet: husky and shepherd. Tan coat, white blaze running off-center down a long
+// snout, tall ears that are pink inside, pale blue eyes and a bit of a smirk.
+const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
+const soft = (a,b,v) => {const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
+const blend = (a,b,k) => {const h=clamp(.5+.5*(b-a)/k);return b+(a-b)*h-k*h*(1-h);};
+function face(x,y,z) {
+  const ball=(cx,cy,cz,r,sx=1,sy=1,sz=1)=>(Math.hypot((x-cx)/sx,(y-cy)/sy,(z-cz)/sz)-r)*Math.min(sx,sy,sz);
+  // The snout tapers from between the eyes to the nose.
+  const t=clamp(((y+.13)*-.07+(z-.2)*.56)/(.07**2+.56**2));
+  const snout=Math.hypot(x*.94,y+.13+.07*t,z-.2-.56*t)-(.3-.115*t);
+  let d=blend(ball(0,.06,-.06,.48,1,.94,.98),snout,.13);
+  for(const i of [-1,1])d=blend(d,ball(i*.25,-.13,.04,.29),.12);
+  return d;
+}
+function coat(x,y,z) {
+  const blaze=.045+.13*soft(.3,.62,z)+.02*Math.sin(y*19);
+  const stripe=(1-soft(blaze,blaze+.03,Math.abs(x+.025)))*soft(.12,.24,z)*(1-soft(.4,.5,y));
+  const cheek=1-soft(-.235,-.195,y+.1*soft(.2,.6,z)-.16*(1-soft(-.1,.28,z))+.015*Math.sin(z*31));
+  return Math.max(stripe,cheek);
+}
+let headShape,coatPaint;
+function head(parent) {
+  if (!headShape) {
+    headShape=new T.SphereGeometry(1,88,68);
+    const {position:p,normal:n}=headShape.attributes;
+    const colors=new Float32Array(p.count*3),fur=aged(tan,.12),bib=aged(white,.12),shade=aged(0xa8662f,.1);
+    for (let i=0;i<p.count;i++) {
+      // Point the sphere's pole at the nose, then push each ray out to the face.
+      const dx=p.getX(i),dy=-p.getZ(i),dz=p.getY(i);
+      let r=1.3;
+      for(let j=0,d=1;j<60&&Math.abs(d)>.0008;j++)r-=.8*(d=face(dx*r,dy*r-.06,dz*r+.12));
+      const x=dx*r,y=dy*r-.06,z=dz*r+.12,e=.004;
+      const nx=face(x+e,y,z)-face(x-e,y,z),ny=face(x,y+e,z)-face(x,y-e,z),nz=face(x,y,z+e)-face(x,y,z-e);
+      const l=Math.hypot(nx,ny,nz)||1;
+      p.setXYZ(i,x,y,z);
+      n.setXYZ(i,nx/l,ny/l,nz/l);
+      const c=fur.clone().lerp(shade,.55*soft(.3,-.35,z)).lerp(bib,coat(x,y,z));
+      colors.set([c.r,c.g,c.b],i*3);
+    }
+    headShape.setAttribute('color',new p.constructor(colors,3));
+    coatPaint=grain(new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.82}));
+  }
+  const m=new T.Mesh(headShape,coatPaint);
+  m.castShadow=m.receiveShadow=true;
+  return place(parent,m);
+}
+function onFace(x,y) {
+  let z=1.2;
+  for(let j=0;j<60;j++)z-=.8*face(x,y,z);
+  return z;
+}
+function besideFace(y,z) {
+  let x=.8;
+  for(let j=0;j<60;j++)x-=.8*face(x,y,z);
+  return Math.max(0,x);
+}
+function curve(...p) {
+  // Quadratic segments: start, then control and end for each one.
+  const out=[p[0]];
+  for(let i=1;i<p.length;i+=2)for(let t=1;t<=8;t++){
+    const k=t/8,[a,b,c]=[p[i-1],p[i],p[i+1]];
+    out.push([0,1].map(j=>a[j]*(1-k)**2+2*b[j]*k*(1-k)+c[j]*k*k));
+  }
+  return out;
+}
+function ear(parent,side) {
+  const e=group(parent,side*.27,.34,-.1);
+  e.rotation.set(-.08,side*.34,side*(side<0?-.13:-.24));
+  const bend=(m,k)=>{
+    const p=m.geometry.attributes.position;
+    for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+k*p.getX(i)**2);
+    m.geometry.computeVertexNormals();
+  };
+  bend(shape(e,tan,0,0,0,curve([-.2,-.08],[-.24,.36],[.01,.74],[.23,.4],[.2,-.08]),.05,.03),1.5);
+  bend(shape(e,pink,0,.02,.068,curve([-.125,.02],[-.155,.34],[.005,.6],[.145,.36],[.125,.02]),.012,.01),1.5);
+}
 function jet(p,x,y,z,size) {
   const dog=group(p,x,y,z);
   dog.scale.setScalar(size);
-  const fur=0xbd7040, mask=0xe4a565;
+  head(dog);
   for (const i of [-1,1]) {
-    shape(dog,fur,0,0,0,[[i*.17,.28],[i*.51,.89],[i*.62,.15]],.27,.04);
-    shape(dog,ink,0,0,.18,[[i*.29,.37],[i*.49,.73],[i*.55,.25]],.03);
+    ear(dog,i);
+    const ex=i*.205,ey=.085,ez=onFace(ex,ey);
+    const eye=group(dog,ex,ey,ez-.012);
+    eye.rotation.set(-.1,i*.36,i*.13);
+    oval(eye,black,0,0,0,.108,.088,.034);
+    oval(eye,ice,-i*.004,-.004,.02,.076,.068,.028);
+    oval(eye,black,-i*.006,0,.04,.034,.04,.014);
+    oval(eye,white,-.024,.03,.053,.016);
+    rod(eye,black,.014,[-i*.1,.02,.014],[-i*.05,.075,.026],[i*.03,.086,.024],[i*.11,.04,-.004]);
+    // The smirk runs back along the snout and turns up at the cheek.
+    const lip=[[-.3,.76],[-.32,.67],[-.32,.56],[-.3,.46],[-.255,.38],[-.2,.35]];
+    rod(dog,black,.0125,...lip.map(([v,w])=>[i*besideFace(v,w),v,w]));
   }
-  oval(dog,mask,0,0,0,.63,.54,.51);
-  for(const i of [-1,1]){
-    oval(dog,white,i*.24,-.085,.316,.31,.33,.19);
-    oval(dog,ink,i*.256,.05,.485,.109,.111,.045);
-    oval(dog,0x67ceff,i*.256,.046,.512,.08,.086,.035);
-    oval(dog,ink,i*.256,.05,.54,.041);
-    oval(dog,white,i*.256-.018,.083,.573,.018);
-  }
-  oval(dog,white,0,-.177,.51,.31,.21,.23);
-  oval(dog,ink,0,-.107,.7,.137,.091,.071);
-  oval(dog,0xdf786a,0,-.36,.586,.072,.11,.045);
-  lathe(dog,red,0,-.46,0,.39,.4,.14);
-  oval(dog,gold,0,-.55,.4,.092,.092,.027);
+  oval(dog,black,0,-.13,.915,.1,.076,.062);
+  oval(dog,0x8d7f7a,-.024,-.09,.962,.028,.012,.01);
+  // Neck, white bib and collar. Most of this sits behind a sign or in a cockpit.
+  oval(dog,tan,0,-.5,-.14,.37,.4,.34);
+  oval(dog,white,0,-.56,-.02,.27,.36,.29);
+  lathe(dog,red,0,-.45,-.1,.385,.4,.1).rotation.x=.16;
+  oval(dog,gold,0,-.54,.29,.062,.062,.022);
   return dog;
+}
+function paws(p,x,y,z,size=1) {
+  for(const i of [-1,1]){
+    oval(p,white,i*x,y,z,.15*size,.1*size,.16*size);
+    for(const j of [-.5,.5])rod(p,black,.009*size,[i*x+j*.1*size,y+.045*size,z+.139*size],[i*x+j*.1*size,y-.045*size,z+.15*size]);
+  }
 }
 
 function fossil(p) {
@@ -181,8 +290,9 @@ function plate(p) {
     g.font='bold 33px sans-serif';g.fillText('THE  FIFTY  STATES',w/2,h-41);
   });
   for(const i of [-1,1])for(const j of [-1,1])oval(sign,gold,i*.95,.24+j*.47,.09,.048,.048,.026);
-  const pup=jet(p,0,2,-.05,.56);
-  return t=>{sign.rotation.y=-.14+t*.28;pup.rotation.z=.1-.46*t;pup.position.y=2+.17*t;};
+  paws(sign,.5,.9,.03,.8);
+  const pup=jet(p,0,2.16,-.02,.66);
+  return t=>{sign.rotation.y=-.14+t*.28;pup.rotation.z=.07-.3*t;pup.rotation.y=-.3+.34*t;pup.position.y=2.16+.15*t;};
 }
 function plane(p) {
   plinth(p,0x43748a);
@@ -208,7 +318,7 @@ function plane(p) {
   const prop=group(craft,-1.06,0,0);
   oval(prop,walnut,0,0,0,.058,.76,.092);
   oval(prop,gold,0,0,0,.133,.147,.147);
-  jet(craft,.02,.55,0,.56).rotation.y=-.62;
+  jet(craft,.02,.62,0,.62).rotation.y=-.95;
   rod(craft,red,.057,[.18,.31,0],[.43,.39,0],[.72,.38,0],[.91,.49,0]);
   craft.rotation.y=.63;
   return (t,f)=>{craft.rotation.z=-.115-.14*t;craft.rotation.x=.15+.46*t;craft.position.y=1.4+.19*t;prop.rotation.x=.42+f*8*pi;clouds.rotation.y=t*.27;};
@@ -223,21 +333,34 @@ function cardArt(g,w,h) {
     const a=i*pi/10;
     g.beginPath();g.moveTo(w/2,h*.47);g.arc(w/2,h*.47,w*.428,a,a+.14);g.fill();
   }
-  const poly=(c,pts)=>{
-    g.beginPath();g.fillStyle=c;
-    for(const [x,y] of pts)g.lineTo(x*w,y*h);
-    g.closePath();g.fill();
+  const dark='#1b1311',coatTan='#dfa055',ivory='#ffefd2';
+  // One smooth closed path through quadratic curves, in card units.
+  const blob=(c,start,...q)=>{
+    g.beginPath();g.moveTo(start[0]*w,start[1]*h);
+    for(const [a,b,x,y] of q)g.quadraticCurveTo(a*w,b*h,x*w,y*h);
+    g.closePath();g.fillStyle=c;g.fill();g.lineWidth=9;g.strokeStyle=dark;g.lineJoin='round';
+    if(c===coatTan)g.stroke();
   };
-  const dark='#1a343c',ivory='#ffedc9';
-  poly(dark,[[.16,.205],[.4,.305],[.6,.305],[.84,.205],[.81,.51],[.67,.64],[.5,.71],[.33,.64],[.19,.51]]);
-  for (const i of [-1,1]){
-    poly('#b67644',[[.5+.284*i,.28],[.5+.084*i,.34],[.5+.24*i,.427]]);
-    poly(ivory,[[.5,.4],[.5+.23*i,.45],[.5+.23*i,.55],[.5,.68]]);
-    g.beginPath();g.fillStyle='#549cbe';g.arc((.5+.119*i)*w,h*.474,33,0,2*pi);g.fill();
-    g.beginPath();g.fillStyle=dark;g.arc((.5+.119*i)*w,h*.474,19,0,2*pi);g.fill();
+  for(const i of [-1,1]){
+    const X=v=>.5+i*v;
+    blob(coatTan,[X(.05),.38],[X(.09),.23,X(.225),.165],[X(.3),.27,X(.27),.45]);
+    blob('#d9897d',[X(.12),.36],[X(.14),.26,X(.208),.215],[X(.25),.29,X(.225),.39]);
   }
-  poly(dark,[[.426,.546],[.574,.546],[.5,.611]]);
-  g.fillStyle=ivory;g.textAlign='center';g.font='bold 66px Georgia';g.fillText('★    ROOKIE    ★',w/2,161);
+  blob(coatTan,[.5,.325],[.72,.325,.76,.47],[.77,.57,.62,.63],[.56,.7,.5,.7],[.44,.7,.38,.63],[.23,.57,.24,.47],[.28,.325,.5,.325]);
+  blob(ivory,[.485,.345],[.52,.45,.585,.51],[.7,.55,.735,.525],[.7,.6,.615,.622],[.56,.692,.5,.692],[.44,.692,.385,.622],[.3,.6,.265,.525],[.3,.55,.415,.51],[.46,.45,.485,.345]);
+  for(const i of [-1,1]){
+    const x=(.5+.128*i)*w,y=h*.463;
+    g.save();g.translate(x,y);g.rotate(-i*.2);
+    for(const [c,rx,ry] of [[dark,47,31],['#93d3f3',29,26],[dark,13,15]]){
+      g.beginPath();g.fillStyle=c;g.ellipse(0,0,rx,ry,0,0,2*pi);g.fill();
+    }
+    g.fillStyle='#fff';g.beginPath();g.arc(-9,-9,6,0,2*pi);g.fill();g.restore();
+  }
+  g.beginPath();g.fillStyle=dark;g.ellipse(w/2,h*.572,49,33,0,0,2*pi);g.fill();
+  g.beginPath();g.strokeStyle=dark;g.lineWidth=9;g.lineCap='round';
+  g.moveTo(w/2,h*.6);g.lineTo(w/2,h*.627);
+  g.moveTo(w*.405,h*.622);g.quadraticCurveTo(w*.45,h*.648,w/2,h*.627);g.quadraticCurveTo(w*.57,h*.655,w*.62,h*.598);g.stroke();
+  g.fillStyle=ivory;g.textAlign='center';g.font='bold 66px Georgia';g.fillText('★    ROOKIE    ★',w/2,130);
   g.font='italic bold 187px Georgia';g.fillText('Jet',w/2,h*.87);
 }
 function cards(p) {
@@ -310,14 +433,14 @@ const builders = {fossil,plate,plane,cards,shop};
 // A new project needs no model code. Jet peeks over a little sign.
 function keepsake(p) {
   plinth(p, pine);
-  const pup = jet(p, 0, 1.53, -.15, 1.13);
+  const pup = jet(p, 0, 1.62, -.12, 1.02);
   block(p, walnut, 0, .61, .39, 1.86, 1.15, .34, .07);
   const plaque = enamel(p, 0, .61, .57, 1.72, 1.01, () => {});
   for (const side of [-1,1]) {
-    oval(p, cream, side*.62, 1.18, .41, .185, .11, .18);
     oval(p, gold, side*.75, .61, .59, .04, .04, .023);
   }
-  const texture = plaque.material.emissiveMap;
+  paws(p, .62, 1.2, .42, 1.2);
+  const texture = plaque.material.map;
   const {width:w, height:h} = texture.image;
   const ctx = texture.image.getContext('2d');
   function stamp(name) {
@@ -336,8 +459,9 @@ function keepsake(p) {
     texture.needsUpdate = true;
   }
   return {stamp,animate(t) {
-    pup.rotation.z = .08 - .39*t;
-    pup.position.y = 1.53 + .18*t;
+    pup.rotation.z = .06 - .26*t;
+    pup.rotation.y = -.32 + .36*t;
+    pup.position.y = 1.62 + .16*t;
   }};
 }
 
@@ -364,16 +488,20 @@ export function makeDisplay(canvas,reduced,fallback) {
   const scene=new T.Scene();
   const camera=new T.OrthographicCamera(-3,3,2.3,-2.3,.1,40);
   camera.position.set(0,4.7,12);camera.lookAt(0,1,0);
-  place(scene,new T.DirectionalLight(0xffebd6,1.16),0,2,5);
-  place(scene,new T.DirectionalLight(0xffc98a,.72),-1,-4,2);
-  const key=place(scene,new T.DirectionalLight(0xffe7c7,2.18),-4,7,5);
+  // The same window as the timber: one low warm light from the left, a brass
+  // edge from behind and just enough bounce to read the shadows.
+  render.toneMapping=T.ACESFilmicToneMapping;
+  render.toneMappingExposure=1;
+  place(scene,new T.DirectionalLight(0xffe3c4,.8),1.5,1.5,6);
+  place(scene,new T.DirectionalLight(0xff9d55,.22),0,-4,2);
+  const key=place(scene,new T.DirectionalLight(0xffdcb2,2.45),-5.5,6,4.2);
   key.castShadow=true;
-  key.shadow.mapSize.set(768,768);
+  key.shadow.mapSize.set(1024,1024);
+  key.shadow.radius=3;
   Object.assign(key.shadow.camera,{left:-2.6,right:2.6,bottom:-2.6,top:3,near:.1,far:20});
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias=.018;
-  place(scene,new T.DirectionalLight(0xffcb89,2.8),3,3,-4);
-  place(scene,new T.DirectionalLight(0xb9deff,.64),4,1,2);
+  place(scene,new T.DirectionalLight(0xffb066,1.5),4,3,-4);
   const floor=new T.Mesh(new T.PlaneGeometry(5.2,5.2),new T.ShaderMaterial({
     transparent:true, depthWrite:false,
     vertexShader:'varying vec2 coord; void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
