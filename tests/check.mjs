@@ -27,7 +27,8 @@ const models=read('miniatures.js');
 for(const [,symbol] of models.matchAll(/\bT\.(\w+)/g))assert.ok(symbol in T,symbol);
 const labels = [];
 const drawing = {createElement:()=>({getContext:()=>new Proxy({}, {
-  get:(_,key)=>key==='fillText' ? label=>labels.push(label) : ()=>{}
+  get:(_,key)=>key==='fillText' ? label=>labels.push(label) :
+    key==='createLinearGradient' ? ()=>({addColorStop(){}}) : ()=>{}
 })})};
 // Exercise the actual geometry constructors, with only 2D label painting stubbed.
 const code = models.replace(/^import .*;$/m,'').split('export function makeDisplay')[0];

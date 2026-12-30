@@ -360,32 +360,76 @@ function cardArt(g,w,h) {
   g.beginPath();g.strokeStyle=dark;g.lineWidth=9;g.lineCap='round';
   g.moveTo(w/2,h*.6);g.lineTo(w/2,h*.627);
   g.moveTo(w*.405,h*.622);g.quadraticCurveTo(w*.45,h*.648,w/2,h*.627);g.quadraticCurveTo(w*.57,h*.655,w*.62,h*.598);g.stroke();
-  g.fillStyle=ivory;g.textAlign='center';g.font='bold 66px Georgia';g.fillText('★    ROOKIE    ★',w/2,130);
+  g.fillStyle=ivory;g.textAlign='center';g.font='bold 66px Georgia';g.fillText('★    RARE    ★',w/2,130);
   g.font='italic bold 187px Georgia';g.fillText('Jet',w/2,h*.87);
 }
+// A sheet of printed foil. The torn edge is cut out of the picture itself.
+function foil(p,w,h,torn,bend,draw) {
+  const g=new T.PlaneGeometry(w,h,24,16),v=g.attributes.position;
+  for(let i=0;i<v.count;i++)v.setZ(i,bend(v.getX(i)/w,v.getY(i)/h+.5));
+  g.computeVertexNormals();
+  const m=enamel(p,0,0,0,w,h,(c,W,H)=>{
+    const teeth=23,rip=i=>H*(.035+.05*Math.abs(Math.sin(i*2.7)))*(i%2?1:.35);
+    c.beginPath();
+    c.moveTo(0,torn>0?H:0);
+    for(let i=0;i<=teeth;i++)c.lineTo(W*i/teeth,torn>0?rip(i):H-rip(i)*h**-1*1.2);
+    c.lineTo(W,torn>0?H:0);
+    c.closePath();c.clip();
+    // Rainbow foil, folded into soft diagonal bands.
+    const shades=['#d9617e','#e8975a','#ecca67','#7fb978','#4fa3b5','#6b7fc4','#a873bd'];
+    for(let i=-9;i<20;i++){
+      c.fillStyle=shades[(i+14)%7];
+      c.beginPath();c.moveTo(i*W*.1,H);c.lineTo((i+1.04)*W*.1,H);c.lineTo((i+1.04)*W*.1+W*.45,0);c.lineTo(i*W*.1+W*.45,0);c.fill();
+    }
+    const glow=c.createLinearGradient(0,0,W,0);
+    [[0,'#0006'],[.2,'#fff5'],[.36,'#fff0'],[.62,'#0000'],[.76,'#fff3'],[1,'#0007']].forEach(q=>glow.addColorStop(...q));
+    c.fillStyle=glow;c.fillRect(0,0,W,H);
+    draw?.(c,W,H);
+  });
+  m.geometry.dispose();
+  m.geometry=g;
+  Object.assign(m.material,{alphaTest:.5,side:2,roughness:.38,color:aged(0xffffff,.06)});
+  m.castShadow=m.receiveShadow=true;
+  return m;
+}
+const crimp=(c,W,y,h)=>{
+  for(let x=0;x<W;x+=15){c.fillStyle='#fff3';c.fillRect(x,y,6,h);c.fillStyle='#0004';c.fillRect(x+8,y,5,h);}
+};
 function cards(p) {
   plinth(p,0x214749);
-  const hand=group(p,0,1.36,-.19);
+  const pack=group(p,-.06,.03,.05);
+  pack.scale.setScalar(1.1);
+  // Two sheets, open at the torn top and pinched together at the foot.
+  const belly=side=>(x,y)=>side*.2*(1-(2*x)**6)*Math.sqrt(clamp(y*2.4));
+  const back=foil(pack,1.7,1.5,1,belly(-1));
+  back.position.y=.77;
+  const hand=group(pack,0,.24,0);
   for(const i of [-1,1,0]){
-    const card=group(hand,.39*i,-Math.abs(i)*.11,-Math.abs(i)*.18);
-    card.rotation.z=-i*.32;
-    block(card,i===0?cream:i===1?0x54a6ad:gold,0,0,0,1.47,2.12,.06,.021);
-    if(!i)enamel(card,0,0,.033,1.43,2.08,cardArt);
-    else for(const x of [-.63,.63])block(card,ink,x,0,.032,.025,2.02,.012,.003);
+    const card=group(hand,0,0,i===0?.06:-.02-.035*(i+1));
+    const c=group(card,0,1.2,0);
+    c.scale.setScalar(.72);
+    block(c,i===0?cream:i===1?0x54a6ad:gold,0,0,0,1.47,2.12,.05,.018);
+    if(!i)enamel(c,0,0,.028,1.43,2.08,cardArt);
+    else for(const x of [-.63,.63])block(c,ink,x,0,.027,.025,2.02,.012,.003);
   }
-  const ball=group(p,.82,.465,.99);
-  oval(ball,white,0,0,0,.434);
-  for(const i of [-1,1]){
-    const point=a=>[i*(.175+.13*Math.sin(a)**2),.43*Math.sin(a)*.69,
-      Math.sqrt(.436**2-(.175+.13*Math.sin(a)**2)**2-(.43*Math.sin(a)*.69)**2)];
-    const pts=Array.from({length:15},(_,j)=>point(j*.19-1.33));
-    rod(ball,red,.012,...pts);
-    for(const [x,y,z] of pts.filter((_,j)=>j%2===0))rod(ball,red,.011,[x-.038,y+.019*i,z],[x+.038,y-.019*i,z]);
-  }
+  const front=foil(pack,1.7,1.24,1,belly(1),(c,W,H)=>{
+    crimp(c,W,H*.92,H*.08);
+    c.textAlign='center';c.lineJoin='round';c.font='bold 168px Georgia';
+    for(const [word,y] of [['RIP',.45],['MAP',.76]]){
+      c.lineWidth=30;c.strokeStyle='#1b1311';c.strokeText(word,W/2,H*y);
+      c.fillStyle='#ffefd2';c.fillText(word,W/2,H*y);
+    }
+  });
+  front.position.y=.64;
+  // The strip that came off the top.
+  const strip=group(p,.7,.13,1.18);
+  foil(strip,1.05,.26,-1,(x,y)=>.1*Math.cos(x*7)+.05*y,(c,W,H)=>crimp(c,W,0,H*.36));
   return (t,f)=>{
-    hand.rotation.y=-.2+.39*t; hand.position.y=1.36+t*.22;
-    hand.children.forEach((m,i)=>m.rotation.z=[.32,-.32,0][i]*(1+.5*t));
-    ball.rotation.z=-.4+2*pi*f;ball.position.y=.465+.33*Math.abs(Math.sin(f*2*pi))*(1-f);
+    pack.rotation.y=-.12+.26*t;
+    hand.position.y=.24+.36*t;
+    hand.children.forEach((m,i)=>m.rotation.z=[.15,-.15,0][i]*(1+.3*t));
+    strip.rotation.set(-1.02,.3+.5*t,-.08);
+    strip.position.y=.13+.5*Math.abs(Math.sin(f*2*pi))*(1-f);
   };
 }
 

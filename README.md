@@ -26,7 +26,7 @@ Leave out `model` and Jet peeks over a wooden sign with the initials of the firs
 | `fossil` | Dinosaur skull | Jetrassic |
 | `plate` | License plate | Fetch 50 |
 | `plane` | Jet in a propeller plane | Jet Lag |
-| `cards` | Trading cards | Rip Map |
+| `cards` | Ripped card pack | Rip Map |
 | `shop` | Card shop | Great Card Hunt |
 
 For a new design, add a function to `builders` in [miniatures.js](miniatures.js) and use its key in the JSON. The function builds into a Three.js group and returns an animation callback. Its first argument rises from 0 to 1 and back to 0. Its second tracks progress from 0 to 1. The display handles rotation, resizing and reduced motion. Colors are aged toward the timber automatically. Use `jet()` and `paws()` for Jet: tan coat, white blaze, pink inside the ears, pale blue eyes.
