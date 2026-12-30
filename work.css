@@ -16,12 +16,13 @@
 .now li+li{border-top:1px solid var(--sep)}
 .now a{font-size:clamp(32px,3.2vw,53px);line-height:1.13;background-size:0 0;padding:0 0 .12em;overflow-wrap:anywhere}
 .now a:is(:hover,:focus-visible),#open:hover{color:#ffe2ae;background-size:120px 5px}
-.now p{font-size:clamp(17px,1.34vw,20px);color:#bba88f;line-height:1.32;margin-top:5px;max-width:43ch}
+.now p{font-size:clamp(17px,1.34vw,20px);color:#bba88f;line-height:1.32;margin-top:5px;max-width:43ch;text-wrap:pretty}
 .enhanced li{padding-right:56px}
 .peek{position:absolute;right:0;top:50%;transform:translateY(-50%);width:46px;height:46px;display:grid;place-items:center;border-radius:50%;color:var(--faint)}
 .peek svg{width:20px;height:20px;stroke-width:1.25}
 .peek:hover,.peek[aria-pressed=true]{color:var(--brass)}
 .peek[aria-pressed=true] path:first-child{fill:#dfa76426}
+.peek[aria-pressed=true] circle{fill:currentColor}
 .now li.active a{color:#f3cd93}
 #display{margin:0;grid-area:1/2;text-align:center;align-self:center}
 .turntable{position:relative;isolation:isolate}

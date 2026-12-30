@@ -28,6 +28,14 @@ function archive() {
 
 async function projects() {
   const list = byId('now');
+  // The deployed HTML already contains the full list. Keep its links and focus
+  // intact. A local server can still serve an unbuilt checkout directly.
+  if (list.firstElementChild?.hasAttribute('data-model')) {
+    return Array.from(list.children, row => {
+      const link = row.querySelector('a');
+      return {row, link, name:link.textContent, url:link.href, model:row.dataset.model};
+    });
+  }
   const stored = await fetch('projects.json').then(r => r.json());
   const items = [];
   for (const entry of stored) {

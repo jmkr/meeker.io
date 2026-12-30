@@ -9,15 +9,18 @@ const projects = JSON.parse(read('projects.json'));
 const html = fill(read('index.html'),projects);
 const sixth = {name:'Field Notes',url:'https://example.org/notes'};
 const extra = fill(html,[sixth,...projects]);
-assert.ok(extra.includes('href="https://example.org/notes">Field Notes</a>'));
+assert.ok(extra.includes('<li data-model=""><a href="https://example.org/notes">Field Notes</a></li>'));
 assert.equal(extra.match(/content="Field Notes,/g).length,2);
 assert.equal(fill(extra,projects),html);
-assert.ok(fill(html,[{...sixth,name:'A & B <studio>'}]).includes('A &amp; B &lt;studio&gt;'));
+const escaped = fill(html,[{...sixth,name:'A & B <studio>',url:'https://example.org/?a=1&b=2',
+  model:'"test"',blurb:'Wood & <brass>'}]);
+assert.ok(escaped.includes('data-model="&quot;test&quot;"'));
+assert.ok(escaped.includes('href="https://example.org/?a=1&amp;b=2">A &amp; B &lt;studio&gt;</a><p>Wood &amp; &lt;brass&gt;</p>'));
 assert.throws(()=>fill(html,[{...sixth,url:'http://example.org'}]));
 assert.ok(!read('work.css').includes('↗'));
-for(const p of projects) {
-  assert.ok(p.url.startsWith('https://') && html.includes('href="'+p.url+'"'),p.name);
-}
+const list = html.match(/<ul class="now" id="now">([\s\S]*?)<\/ul>/)[1];
+assert.equal(list.match(/<li data-model="[^"]*"><a href="https:\/\//g)?.length,projects.length);
+assert.equal((list.match(/<p>/g) || []).length,projects.filter(p=>p.blurb).length);
 assert.ok(!read('vercel.json').includes('/resume'));
 
 const models=read('miniatures.js');

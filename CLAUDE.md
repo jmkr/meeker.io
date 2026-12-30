@@ -1,8 +1,7 @@
-# meeker.io, notes for Claude
+# meeker.io contributor notes
 
-- To add a project: check the site loads, put it at the top of `projects.json` as `{ "name", "url" }`, and copy the change into the spare list in `index.html` (`#now`) and the two description tags. Then commit to `main`.
-- Names only in the list, no blurbs. Keep words on the page to a minimum.
-- No Pokemon in names or logos.
-- Vercel project `meeker.io-static`, on John's own team. Don't deploy it anywhere else.
-- Never touch the DNS: jetlag and cardhunt run off the same domain. Don't change the linked sites from here.
-- Show John a preview before design changes go live. Adding a project he asked for can go straight up.
+- Follow [README.md](README.md) for local checks, preview deployment and the miniature catalog.
+- Check a new destination before adding it. Put its name, HTTPS URL and optional short blurb at the top of `projects.json`. Omit `model` for Jet’s initials sign. The build fills the HTML list and descriptions.
+- Keep the copy brief. No Pokémon in names or logos.
+- Push changes to a preview branch on John’s Vercel project `meeker.io-static`. Show John a preview before design changes go live. Follow his release instructions for project additions. Updates to `main` publish to production.
+- Leave DNS and linked sites alone. Jet Lag and Great Card Hunt share this domain.
