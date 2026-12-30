@@ -141,7 +141,7 @@ const tick=now=>{
   if(front<8.5){front+=(fin===2?.034:.05)*k;const y=front,at=()=>{const s=rnd(-.5,.5);return Math.random()<.5?toScreen(s,y>0?y+up.position.y:y,.52):toScreen(-.52,y>0?y+up.position.y:y,s)};
     if(y<3.4&&!still){if(fin===2){for(let i=0;i<3;i++)air.ember(...at());if(Math.random()<.35)air.smoke(...at())}else if(fin===4){for(let i=0;i<2;i++)air.flake(...at())}else if(fin===1&&Math.random()<.3)air.drop(...at());else if(fin===0&&Math.random()<.8)air.puff([at()],1)}
     if(front>4.6){front=9;prev=fin;}}
-  if(heat>0){heat=Math.max(0,heat-.0032*k);if(fin===2&&heat>.15&&Math.random()<.08*k)air.ember(...toScreen(rnd(-.5,.5),rnd(-1.9,2.4),.52))}
+  if(heat>0){heat=Math.max(0,heat-.0032*k);if(fin===2&&heat>.15&&Math.random()<.16*k)air.ember(...toScreen(rnd(-.5,.5),rnd(-1.9,2.4),.52))}
   kv+=(-kick*.34-kv*.2)*k;kick+=kv*k*.5;if(Math.abs(kick)+Math.abs(kv)<.004)kick=kv=0;
   lean*=Math.pow(.94,k);if(Math.abs(lean)>.0005)lean=Math.abs(lean)*Math.sign(Math.sin(now*.014))*1;else lean=0;
   flashK*=Math.pow(.88,k);if(flashK<.01)flashK=0;
@@ -265,7 +265,7 @@ cv.addEventListener('keydown',e=>{const v={ArrowLeft:-.06,ArrowRight:.06}[e.key]
 
 // ── New Year ──────────────────────────────────────────────────
 const Y=()=>new Date().getFullYear();let y0=Y();const nye=()=>{const d=new Date();return(d.getMonth()===11&&d.getDate()===31&&d.getHours()>=18)||(d.getMonth()===0&&d.getDate()===1&&d.getHours()<3)};
-setInterval(()=>{if(Y()!==y0){y0=Y();for(let i=0;i<26;i++)setTimeout(()=>air.rocket(i%3===0),i*rnd(260,420))}else if(nye()&&onScreen&&!document.hidden&&!still&&Math.random()<.16)air.rocket(false)},1000);
+setInterval(()=>{if(Y()!==y0){y0=Y();for(let i=0;i<26;i++)setTimeout(()=>air.rocket(i%3===0),i*rnd(260,420))}else if(nye()&&onScreen&&!document.hidden&&!still&&Math.random()<.08)air.rocket(false)},1000);
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTrace();else if(!busy)settle()});
 
