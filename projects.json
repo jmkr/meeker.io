@@ -1,7 +1,32 @@
 [
-  { "name": "Jetrassic", "url": "https://jetrassic.meeker.io" },
-  { "name": "Fetch 50", "url": "https://fetch50.meeker.io" },
-  { "name": "Jet Lag", "url": "https://jetlag.meeker.io" },
-  { "name": "Rip Map", "url": "https://rippedmap.com" },
-  { "name": "Great Card Hunt", "url": "https://cardhunt.meeker.io" }
+  {
+    "name": "Jetrassic",
+    "url": "https://jetrassic.meeker.io",
+    "model": "fossil",
+    "blurb": "Dig through six ages with Jet and put the dinosaurs back together."
+  },
+  {
+    "name": "Fetch 50",
+    "url": "https://fetch50.meeker.io",
+    "model": "plate",
+    "blurb": "One road trip. Fifty license plates. How many can you spot?"
+  },
+  {
+    "name": "Jet Lag",
+    "url": "https://jetlag.meeker.io",
+    "model": "plane",
+    "blurb": "Follow Jet and me down the interstate, one pit stop at a time."
+  },
+  {
+    "name": "Rip Map",
+    "url": "https://rippedmap.com",
+    "model": "cards",
+    "blurb": "Log a pack, tally your pulls and see what the cardboard cost you."
+  },
+  {
+    "name": "Great Card Hunt",
+    "url": "https://cardhunt.meeker.io",
+    "model": "shop",
+    "blurb": "A trail of card shops, opened packs and questionable purchases."
+  }
 ]
