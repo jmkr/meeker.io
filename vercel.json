@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node prepare.mjs",
+  "outputDirectory": ".",
   "redirects": [
     {
       "source": "/resume",

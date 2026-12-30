@@ -124,11 +124,14 @@ const events=()=>{
 };
 const draw=()=>{pose();if(cur!==was)events();S.updateMatrixWorld();R.setRenderTarget(live);R.setClearColor(0,0);R.clear();R.render(S,cam);show(0)};
 
-const full=()=>Math.min(devicePixelRatio,2);let dpr=full(),slow=0;
+// Limit the multisampled surface on large displays. A slow device moves at a
+// cheaper resolution, never below 1.5, and always comes to rest at full sharpness.
+const sharp=()=>Math.min(devicePixelRatio,2,Math.sqrt(5200000/Math.max(1,cv.clientWidth*cv.clientHeight)));
+const full=()=>Math.min(devicePixelRatio,2,Math.sqrt(2300000/Math.max(1,cv.clientWidth*cv.clientHeight)));const least=()=>Math.min(1.5,full());let dpr=full(),slow=0;
 const sizeTo=q=>{const w=cv.clientWidth,h=cv.clientHeight;R.setPixelRatio(q);R.setSize(w,h,false);live.setSize(Math.round(w*q),Math.round(h*q))};
 const tick=now=>{
   const dt=last?Math.min(50,now-last):16.7,k=dt/16.7;
-  if(last&&now-last<200){slow=now-last>27?slow+1:Math.max(0,slow-1);if(slow>8&&dpr>1.5){dpr=Math.max(1.5,dpr-.25);slow=0;sizeTo(dpr)}}last=now;
+  if(last){slow=now-last>27?slow+1:Math.max(0,slow-1);if(slow>6&&dpr>least()){dpr=Math.max(least(),dpr-.25);slow=0;sizeTo(dpr)}}last=now;
   const to=tap??want;cur+=(to-cur)*(1-Math.pow(1-(tap===null?.14:.085),k));if(held===null){yaw+=vel*k;vel*=Math.pow(.95,k);if(Math.abs(vel)<.0004)vel=0}
   zm+=(zmT-zm)*(1-Math.pow(.84,k));if(Math.abs(zmT-zm)<.0008)zm=zmT;
 
@@ -142,45 +145,68 @@ const tick=now=>{
   if(Math.abs(to-cur)<.0005)cur=to;
   const go=cur!==to||vel!==0||lit!==litT||kick!==0||lean!==0||flashK>0||free||homing||zm!==zmT;
   draw();air.wind(vel*900);if(still)air.once();
-  if(go||held!==null)requestAnimationFrame(tick);else{busy=false;last=0;if(dpr<full()){sizeTo(full());draw()}settle()}
+  if(go||held!==null)requestAnimationFrame(tick);else{busy=false;last=0;slow=0;if(R.getPixelRatio()<sharp()){sizeTo(sharp());draw()}dpr=Math.min(full(),dpr+.125);settle()}
 };
 const goHome=()=>{free=false;homing=true;fv=0;if(Tq.w<0)Tq.set(-Tq.x,-Tq.y,-Tq.z,-Tq.w);const n=Math.hypot(Tq.y,Tq.w);if(n>1e-4){const y=Tq.y/n,w=Tq.w/n;yaw+=2*Math.atan2(y,w);Tq.multiply(qa.set(0,-y,0,w)).normalize()}};
 const go=()=>{stopTrace();if(!busy){busy=true;if(R.getPixelRatio()!==dpr)sizeTo(dpr);requestAnimationFrame(tick)}};
 
 // ── Ray tracing. When nothing moves, follow real light paths and let the picture settle. ──
-const SPP=360;let tid=0,tn=0,tOn=false,tLast=0,tSlow=0,tCount=0,onScreen=true;
+const SPP=360;let generation=0,tid=0,tn=0,tOn=false,tLast=0,tSlow=0,tCount=0,onScreen=true;
 const ray=root;
-const stopTrace=()=>{clearTimeout(tid);tOn=false;ray.classList.remove('tracing')};
+const stopTrace=()=>{generation++;clearTimeout(tid);tOn=false;ray.classList.remove('tracing')};
 const settle=()=>{clearTimeout(tid);if(traceOK&&onScreen&&!homing&&!free)tid=setTimeout(startTrace,420)};
+// Never compile the costly path tracer synchronously on the interaction thread.
+// Keep the regular shaded scene when background compilation is unavailable.
+traceOK = traceOK && R.extensions.has('KHR_parallel_shader_compile') && !still;
+let compilation;
 const startTrace=async()=>{
+  const ticket=++generation;
   if(busy||!traceOK||!onScreen||document.hidden)return;
   if(!tr){
     R.debug.onShaderError=(gl,p,v,f)=>{traceOK=false;console.warn('ray tracer off:',gl.getShaderInfoLog(f)||gl.getProgramInfoLog(p))};
     tr=new T.ShaderMaterial({uniforms:{...U1,...UE,...UT},vertexShader:VS,fragmentShader:TRACE(...W.map(w=>woodSrc(w,T.Color))),blending:T.NoBlending,depthTest:false,depthWrite:false,toneMapped:false});trS=quad(tr);
-    acA=rt(FLOAT);acB=rt(FLOAT);R.setRenderTarget(acA);try{await R.compileAsync(trS,eye)}catch{traceOK=false}R.setRenderTarget(null);if(!traceOK||busy)return;
+    acA=rt(FLOAT);acB=rt(FLOAT);R.setRenderTarget(acA);
+    try { compilation=R.compileAsync(trS,eye).catch(()=>{traceOK=false}); }
+    catch { traceOK=false; }
+    finally { R.setRenderTarget(null); }
   }
-  const w=Math.round(cv.clientWidth*full()),h=Math.round(cv.clientHeight*full());if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
+  await compilation;
+  if(ticket!==generation||busy||!traceOK||!onScreen||document.hidden)return;
+  const q=full();
+  const w=Math.round(cv.clientWidth*q),h=Math.round(cv.clientHeight*q);if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
   UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uLift.value=up.position.y;UT.uPz.value=peg.position.z;UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
   UT.uLC.value.set(key.color.r,key.color.g,key.color.b).multiplyScalar(key.intensity);
-  tn=0;strip=0;tOn=true;tLast=0;tSlow=tCount=0;requestAnimationFrame(trace);
+  tn=0;strip=0;tOn=true;tLast=0;tSlow=tCount=0;requestAnimationFrame(now=>trace(now,ticket));
 };
 // Slower phones trace the picture a strip at a time, so it stays sharp and just takes longer to arrive.
-let strips=1,strip=0;
-const trace=now=>{
-  if(!tOn)return;
-  if(tLast&&tn>1){tCount++;tSlow+=now-tLast;if(tCount===10){const ms=tSlow/10;tCount=tSlow=0;if(ms>38&&!strip){if(strips<12)strips*=2;else if(ms>120){traceOK=false;stopTrace();show(0);return}}}}tLast=now;
+let strips=2,strip=0;
+const trace=(now,ticket)=>{
+  if(!tOn||ticket!==generation)return;
+  // A single hiccup says nothing about the device, so cap it and judge by the
+  // average. Slow going means thinner strips. Only a hopeless average gives up.
+  if(tLast&&(tn>0||strip>1)){
+    tCount++;tSlow+=Math.min(120,now-tLast);
+    // Re-evaluate at a sample boundary, never change strip size mid-image.
+    if(tCount>=8&&!strip){
+      const ms=tSlow/tCount;tCount=tSlow=0;
+      if(ms>38&&strips<16)strips*=2;
+      else if(ms>95){traceOK=false;stopTrace();show(0);return}
+    }
+  }
+  tLast=now;
   const w=acB.width,h=acB.height,y0=Math.floor(h*strip/strips),y1=Math.floor(h*(strip+1)/strips);
   UT.uN.value=tn;UT.uPrev.value=acA.texture;acB.scissorTest=strips>1;acB.scissor.set(0,y0,w,y1-y0);R.setRenderTarget(acB);R.render(trS,eye);
   if(!traceOK){stopTrace();show(0);return}
   const spp=strips>2?200:SPP;
   if(++strip>=strips){strip=0;[acA,acB]=[acB,acA];tn++;mix.uniforms.tB.value=acA.texture;const k=cl(8,90,tn);show(k*k*(3-2*k));
     if(tn===6)ray.classList.add('tracing');ray.style.setProperty('--p',Math.round(tn/spp*100)+'%')}
-  if(tn<spp)requestAnimationFrame(trace);else{tOn=false;ray.classList.remove('tracing')}
+  if(tn<spp)requestAnimationFrame(now=>trace(now,ticket));else{tOn=false;ray.classList.remove('tracing')}
 };
 
 // ── Size and scroll ───────────────────────────────────────────
-const read=()=>{const w0=want;want=still?1:cl(0,pin.offsetHeight-stage.offsetHeight,-pin.getBoundingClientRect().top);if(Math.abs(want-w0)>.01){tap=null;zmT=1}if((tap??want)!==cur)go()};
-const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;stopTrace();sizeTo(dpr);cam.aspect=w/h;if(wide())cam.setViewOffset(w,h,-w*.12,0,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
+let tapScroll=0;
+const read=()=>{const y=-pin.getBoundingClientRect().top;want=still?1:cl(0,Math.max(1,pin.offsetHeight-stage.offsetHeight),y);if(!still&&Math.abs(y-tapScroll)>8){tapScroll=y;tap=null;zmT=1}if((tap??want)!==cur)go()};
+const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;stopTrace();dpr=Math.min(dpr,full());sizeTo(busy?dpr:sharp());cam.aspect=w/h;if(wide())cam.setViewOffset(w,h,-w*.12,0,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();
   pose();S.updateMatrixWorld();cam.updateMatrixWorld();const v=new T.Vector3(0,-FOOT-.62,1.05).project(cam);air.size(stage.clientWidth,stage.clientHeight,(1-v.y)/2*h);if(still){cur=want=1;was=1}read();draw();if(!busy)settle();if(still)air.once()};
 
 // ── Air ───────────────────────────────────────────────────────
@@ -205,7 +231,7 @@ const off=e=>{if(!air.cord.held)return;air.cord.held=false;air.cord.kick=1;if(e.
 pull.addEventListener('pointerup',off);pull.addEventListener('pointercancel',off);
 pull.addEventListener('click',()=>{if(pull.dataset.done){delete pull.dataset.done;return}wakeSound();const c=air.cord;c.held=true;c.hx=c.x;c.hy=c.len+30;setTimeout(()=>{c.held=false;c.kick=1;lights()},still?0:130)})}
 
-const flip=()=>{tap=(tap??cur)>.5?0:1;if(!tap)sound.scrape();go()};
+const flip=()=>{tapScroll=-pin.getBoundingClientRect().top;tap=(tap??cur)>.5?0:1;if(!tap)sound.scrape();go()};
 const rc=new T.Raycaster(),ndc=new T.Vector2();
 const what=(x,y)=>{const r=cv.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);rc.setFromCamera(ndc,cam);const h=rc.intersectObjects([lo,up,peg,stone],false)[0];if(!h)return null;
   if(h.object===up){const p=up.worldToLocal(h.point.clone()),k=(p.x-K)/(J-K);if(k>-.05&&k<.6&&Math.abs(p.y+.12+.13*k)<.03&&.5-p.z/.8>.55)return'paw'}
@@ -224,10 +250,10 @@ let sx=0,sy=0,lx=0,ly=0,lt=0,moved=false,grab=false,upd=0,pin2=0;const fingers=n
 const spread=()=>{const[a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
 cv.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length>1||what(t.clientX,t.clientY)==='wood'||what(t.clientX,t.clientY)==='paw')e.preventDefault()},{passive:false});
 cv.addEventListener('pointerdown',e=>{if(e.button)return;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
-  if(fingers.size===2){pin2=spread()/zmT;moved=true;const[a,b]=[...fingers.values()];what((a.x+b.x)/2,(a.y+b.y)/2);const h=rc.intersectObjects([lo,up,peg,stone],false)[0];if(h&&zmT>.97)zc.set(h.point.x,h.point.y,0);return}
+  if(fingers.size===2){pin2=spread()*zmT;moved=true;const[a,b]=[...fingers.values()];what((a.x+b.x)/2,(a.y+b.y)/2);const h=rc.intersectObjects([lo,up,peg,stone],false)[0];if(h&&zmT>.97)zc.set(h.point.x,h.point.y,0);return}
   if(fingers.size>2)return;held=e.pointerId;sx=lx=e.clientX;sy=ly=e.clientY;lt=e.timeStamp;moved=false;upd=0;vel=0;av.set(0,0,0);const o=what(e.clientX,e.clientY);grab=o==='wood'||o==='paw';});
 cv.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;
-  if(fingers.size===2){zmT=Math.min(1.25,Math.max(.26,pin2>0?1/(spread()/pin2):1));touched=true;root.classList.add('touched');go();return}
+  if(fingers.size===2){zmT=Math.min(1.25,Math.max(.26,pin2>0?pin2/Math.max(1,spread()):1));touched=true;root.classList.add('touched');go();return}
   if(e.pointerId!==held)return;
   const dx=e.clientX-lx,dy=e.clientY-ly,dt=Math.max(1,e.timeStamp-lt);if(Math.hypot(e.clientX-sx,e.clientY-sy)>7)moved=true;if(!moved)return;const g=.0105*Math.max(.35,zm);
   if(grab){upd+=dy;if(!free&&!homing&&Math.abs(upd)>20&&Math.abs(e.clientY-sy)>20){free=true;rest=0;sound.lift();air.puff([toScreen(0,-FOOT+.05,.3)],14)}if(homing){free=true;homing=false;fv=0}}
@@ -247,12 +273,12 @@ cv.addEventListener('keydown',e=>{const v={ArrowLeft:-.06,ArrowRight:.06}[e.key]
 
 // ── New Year ──────────────────────────────────────────────────
 const Y=()=>new Date().getFullYear();let y0=Y();const nye=()=>{const d=new Date();return(d.getMonth()===11&&d.getDate()===31&&d.getHours()>=18)||(d.getMonth()===0&&d.getDate()===1&&d.getHours()<3)};
-setInterval(()=>{if(Y()!==y0){y0=Y();for(let i=0;i<26;i++)setTimeout(()=>air.rocket(i%3===0),i*rnd(260,420))}else if(nye()&&onScreen&&!document.hidden&&!still&&Math.random()<.08)air.rocket(false)},1000);
+setInterval(()=>{if(Y()!==y0){y0=Y();if(still||!onScreen||document.hidden)return;for(let i=0;i<26;i++)setTimeout(()=>air.rocket(i%3===0),i*rnd(260,420))}else if(nye()&&onScreen&&!document.hidden&&!still&&Math.random()<.08)air.rocket(false)},1000);
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTrace();else if(!busy)settle()});
 
 // ── Go ────────────────────────────────────────────────────────
-cv.addEventListener('webglcontextlost',()=>root.classList.add('flat'));cv.addEventListener('webglcontextrestored',()=>{root.classList.remove('flat');size()});
+cv.addEventListener('webglcontextlost',()=>{stopTrace();root.classList.add('flat')});cv.addEventListener('webglcontextrestored',()=>{root.classList.remove('flat');size()});
 // build the shaders in the background, so the page never freezes while it loads
 S.updateMatrixWorld();R.setRenderTarget(live);await R.compileAsync(S,cam).catch(()=>{});R.setRenderTarget(null);
 size();new ResizeObserver(()=>{if(stage.clientWidth!==air.w||stage.clientHeight!==air.h)size()}).observe(stage);addEventListener('scroll',read,{passive:true});

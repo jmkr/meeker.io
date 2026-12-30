@@ -1,7 +1,7 @@
 [
-  { "name": "Jetrassic", "url": "https://jetrassic.meeker.io" },
-  { "name": "Fetch 50", "url": "https://fetch50.meeker.io" },
-  { "name": "Jet Lag", "url": "https://jetlag.meeker.io" },
-  { "name": "Rip Map", "url": "https://rippedmap.com" },
-  { "name": "Great Card Hunt", "url": "https://cardhunt.meeker.io" }
+  { "name": "Jetrassic", "url": "https://jetrassic.meeker.io", "model": "fossil" },
+  { "name": "Fetch 50", "url": "https://fetch50.meeker.io", "model": "plate" },
+  { "name": "Jet Lag", "url": "https://jetlag.meeker.io", "model": "plane" },
+  { "name": "Rip Map", "url": "https://rippedmap.com", "model": "cards" },
+  { "name": "Great Card Hunt", "url": "https://cardhunt.meeker.io", "model": "shop" }
 ]
