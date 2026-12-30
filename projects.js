@@ -13,12 +13,14 @@ export function projectList(entries, hasStill = () => true) {
     const key=typeof model==='string' && /^[a-z0-9_-]+$/.test(model)?model:'';
     const image=key && hasStill(key)?key:'sign';
     const photo='<img loading="lazy" width="132" height="100" alt="" src="stills/'+image+'.webp">';
+    const closed=retired===true && !url;
+    if(!closed && (typeof url!=='string'||!/^https:\/\//.test(url)||new URL(url).protocol!=='https:'))
+      throw Error('Check the HTTPS URL for '+name);
     if(retired===true){
-      shelf.push('<li>'+photo+'<span>'+title+'</span></li>');
+      const item=photo+'<span>'+title+'</span>';
+      shelf.push('<li>'+(closed?item:'<a href="'+escape(url)+'">'+item+'</a>')+'</li>');
       continue;
     }
-    if(typeof url!=='string'||!/^https:\/\//.test(url)||new URL(url).protocol!=='https:')
-      throw Error('Check the HTTPS URL for '+name);
     names.push(title);
     rows.push('<li data-model="'+key+'"><a href="'+escape(url)+'">'+title+'</a><noscript>'+photo+'</noscript></li>');
   }

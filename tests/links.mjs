@@ -6,8 +6,9 @@ async function status(url,method) {
   await response.body?.cancel();
   return response.status;
 }
-for(const {name,url,retired} of projects){
-  if(retired)continue;
+for(const {name,url} of projects){
+  // A shelved project keeps its link for as long as it has a URL.
+  if(!url)continue;
   try {
     if(new URL(url).protocol!=='https:')throw Error('Expected HTTPS');
     let code=await status(url,'HEAD').catch(()=>0);

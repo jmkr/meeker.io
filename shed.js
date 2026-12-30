@@ -179,7 +179,8 @@ const startTrace=async()=>{
   await compilation;
   if(ticket!==generation||busy||!traceOK||!onScreen||document.hidden)return;
   const {width:w,height:h,strips:initial}=traceSize(cv);
-  strips=initial;
+  // Keep what this device already taught us. Only a bigger picture raises it.
+  strips=Math.max(strips,initial);
   if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
   UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uLift.value=up.position.y;UT.uPz.value=peg.position.z;UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
   UT.uLC.value.set(key.color.r,key.color.g,key.color.b).multiplyScalar(key.intensity);

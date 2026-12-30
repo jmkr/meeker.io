@@ -1,3 +1,6 @@
+// Jet's muzzle lightens a touch each year until 2036. Set to false to keep him young.
+export const jetAges = true;
+
 // The clock affects materials only. No storage, timers or network requests.
 export function patina(year) {
   return Math.max(0, Math.min(1, (year - 2026) / 10));

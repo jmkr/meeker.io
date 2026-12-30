@@ -27,7 +27,12 @@ assert.equal(JSON.parse(read('vercel.json')).redirects.find(r=>r.source==='/resu
 
 const retired=fill(html,[{name:'Old & New',model:'plane',retired:true},...projects]);
 assert.ok(retired.includes('<summary>On the shelf</summary>') && retired.includes('Old &amp; New'));
+assert.ok(!/<a [^>]*>[^]*?Old &amp; New/.test(retired.match(/<div id="shelf">[^]*?<\/div>/)[0]));
 assert.equal(fill(retired,projects),html);
+const shelved=fill(html,[{...sixth,retired:true},...projects]);
+assert.match(shelved,/<div id="shelf">[^]*<a href="https:\/\/example\.org\/notes"><img[^>]*><span>Field Notes<\/span><\/a>/);
+assert.ok(!shelved.includes('content="Field Notes'));
+assert.throws(()=>fill(html,[{...sixth,url:'http://example.org',retired:true},...projects]));
 assert.equal((list.match(/<noscript><img/g)||[]).length,projects.filter(p=>!p.retired).length);
 const labels = [];
 const drawing = {createElement:()=>({getContext:()=>new Proxy({}, {

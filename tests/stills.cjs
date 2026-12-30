@@ -5,7 +5,30 @@ const {writeFileSync} = require('node:fs');
 const assert = require('node:assert/strict');
 const T = require('../three.min.js');
 const {catalogue,builders} = require('../models/catalogue.js');
-global.document = {createElement:()=>createCanvas(1,1)};
+// Lettering uses system fonts, so it differs between a Mac and GitHub's Linux.
+// Draw it for the stills. For the comparison, find where it sits and skip it.
+let lettering='draw';
+global.document = {createElement:()=>{
+  const canvas=createCanvas(1,1),getContext=canvas.getContext.bind(canvas);
+  canvas.getContext=kind=>{
+    const c=getContext(kind);
+    if(lettering==='draw'||c.quiet)return c;
+    c.quiet=true;
+    c.strokeText=()=>{};
+    c.fillText=(text,x,y,max=Infinity)=>{
+      if(lettering==='none')return;
+      const size=Number(c.font.match(/([\d.]+)px/)[1]);
+      const wide=Math.min(max,size*.86*Array.from(text).length)+size*.3;
+      const middle=c.textBaseline==='middle'?0:size*.34;
+      c.save();
+      c.fillStyle='#f0f';
+      c.fillRect(x-wide/2,y-middle-size*.68,wide,size*1.36);
+      c.restore();
+    };
+    return c;
+  };
+  return canvas;
+}};
 const width=660,height=500,W=width*2,H=height*2;
 const v3=(...xyz)=>new T.Vector3(...xyz);
 const view=new T.OrthographicCamera(-2.9172,2.9172,2.3,-2.3,.1,40);
@@ -72,12 +95,17 @@ function paint(root) {
 }
 
 async function check() {
-  const model=catalogue(new T.Scene());
-  for(const key of [...Object.keys(builders),'sign']){
-    const {mesh,animate}=model({model:key,name:'John Meeker'});
+  const sets=Object.fromEntries(['draw','none','box'].map(mode=>[mode,catalogue(new T.Scene())]));
+  const pose=(mode,key)=>{
+    lettering=mode;
+    const {mesh,animate}=sets[mode]({model:key,name:'John Meeker'});
     animate(0,1);
     mesh.rotation.y=-.12;
-    const current=paint(mesh);
+    return paint(mesh);
+  };
+  const pixels=canvas=>canvas.getContext('2d').getImageData(0,0,width,height).data;
+  for(const key of [...Object.keys(builders),'sign']){
+    const current=pose('draw',key);
     const file='stills/'+key+'.webp';
     if(process.argv.includes('--write')){
       writeFileSync(file,current.toBuffer('image/webp',88));
@@ -85,15 +113,16 @@ async function check() {
     }
     const ref=createCanvas(width,height).getContext('2d');
     ref.drawImage(await loadImage(file),0,0);
-    const a=current.getContext('2d').getImageData(0,0,width,height).data;
+    const a=pixels(current),plain=pixels(pose('none',key)),boxed=pixels(pose('box',key));
     const b=ref.getImageData(0,0,width,height).data;
-    let area=0,changed=0;
+    let area=0,changed=0,words=0;
     for(let i=0;i<a.length;i+=4){
       if(a[i+3]<128 && b[i+3]<128)continue;
+      if(Math.abs(plain[i]-boxed[i])+Math.abs(plain[i+1]-boxed[i+1])+Math.abs(plain[i+2]-boxed[i+2])>6){words++;continue;}
       area++;
       if(Math.abs(a[i+3]-b[i+3])>100 || Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>125)changed++;
     }
-    console.log(key,area,(changed*100/area).toFixed(2)+'% pixels changed');
+    console.log(key,area,(changed*100/area).toFixed(2)+'% pixels changed, '+words+' under lettering skipped');
     assert.ok(area>30000 && changed/area<.055,'Review '+file+' before updating the baseline');
   }
 }

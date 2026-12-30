@@ -96,4 +96,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8%;padding-bottom:85px}
 #shelf summary{cursor:pointer;font-style:italic;color:var(--brass)}
 #shelf ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:16px;text-align:center}
 #shelf img{margin:auto}
+#shelf a{display:block;background:none;padding:0}
+#shelf a span{padding-bottom:.14em;border-bottom:1px solid #a8967b80}
+#shelf a:is(:hover,:focus-visible) span{color:#ffe2ae;border-color:currentColor}
 #shelf span{overflow-wrap:anywhere}

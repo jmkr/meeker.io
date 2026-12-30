@@ -17,7 +17,7 @@ John Meeker’s personal site. The opening scene is a Japanese timber joint you 
 
 Only `name` and an HTTPS `url` are required. The list shows names only. The build renders the list into HTML and uses the first five names for the page and social descriptions. Edit only the JSON for routine additions.
 
-When a project closes, add `"retired": true` to keep its name and miniature under **On the shelf**. You can remove its URL. The shelf appears only when it has an item, and retired projects leave the carousel, link checks and social copy. Nothing moves automatically.
+When a project closes, add `"retired": true` to keep its name and miniature under **On the shelf**. It stays clickable while it has a URL. Remove the URL once the site is gone. The shelf appears only when it has an item, and retired projects leave the carousel and social copy. Nothing moves automatically.
 
 ### Choose a miniature
 
@@ -68,15 +68,17 @@ node tests/stills.cjs --write
 
 The live page and Vercel build use no npm packages. The visual check covers resting geometry and paint, not live shaders or gesture timing. Also test focus, night lighting, and the transition from motion to stillness on a high-density display.
 
-Run `node tests/links.mjs` to check active project URLs. It retries HEAD failures with GET. A failed check calls for inspection, never automatic removal.
+Lettering uses system fonts, so the comparison skips the areas under it and gives the same answer on a Mac and on Linux. Check lettering by eye.
 
-[Workshop checks](.github/workflows/workshop.yml) runs the model and visual checks on pull requests and pushes to main. On the first of each month or a manual run it also checks public project destinations. The schedule runs from the default branch once merged, subject to GitHub Actions being enabled.
+Run `node tests/links.mjs` to check every project that has a URL. It retries HEAD failures with GET. A failed check calls for inspection, never automatic removal.
+
+[Workshop checks](.github/workflows/workshop.yml) runs the model and visual checks on pull requests and pushes to main. On the first of each month or a manual run it also checks public project destinations. The schedule runs from the default branch once merged, subject to GitHub Actions being enabled. GitHub pauses schedules in public repositories after 60 days without activity, so treat the monthly run as a bonus and start it by hand when in doubt.
 
 ## Design notes
 
 - Keep Fell type, a near-black background, the pencil underline and muted brass controls. Keep project rows to names only.
 - Build one object per project, in warm light from the left. Keep the camera and shared plinth consistent. Check the full range of movement for intersections.
-- The repaired timber takes on a little honey color and Jet’s muzzle lightens slightly between 2026 and 2036. [quality.js](quality.js) clamps both effects. They use the calendar with no saved visitor data.
+- The repaired timber takes on a little honey color and Jet’s muzzle lightens slightly between 2026 and 2036. [quality.js](quality.js) clamps both effects. They use the calendar with no saved visitor data. Set `jetAges` to `false` there to keep Jet young.
 - Keep rendering optional. [miniatures.js](miniatures.js) separates the GPU setup from the controls and models. A future WebGPU implementation would still need ports of the grain, lighting and workshop shaders. Keep the fallback path independent.
 - Cap resolution while moving and use the actual resting canvas dimensions for both accumulation buffers. Limit idle work to 24 seconds per pass.
 

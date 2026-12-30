@@ -1,4 +1,4 @@
-import {patina} from '../quality.js';
+import {patina, jetAges} from '../quality.js';
 import * as T from '../three.min.js';
 import {gold, red, white, tan, pink, ice, black, place, group, aged, grain, oval, lathe, shape, rod, clamp} from './kit.js';
 
@@ -15,7 +15,7 @@ function face(x,y,z) {
   for(const i of [-1,1])d=blend(d,ball(i*.25,-.13,.04,.29),.12);
   return d;
 }
-const silver = .12 * patina(new Date().getFullYear());
+const silver = jetAges ? .12 * patina(new Date().getFullYear()) : 0;
 function coat(x,y,z) {
   const blaze=.045+.13*soft(.3,.62,z)+.02*Math.sin(y*19);
   const stripe=(1-soft(blaze,blaze+.03,Math.abs(x+.025)))*soft(.12,.24,z)*(1-soft(.4,.5,y));
