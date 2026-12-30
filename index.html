@@ -1,159 +1,83 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>John Meeker</title>
-  <meta name="description" content="Engineering manager with a decade in mobile. Currently at Atlassian on cloud security. Looking for what's next.">
-  <link rel="canonical" href="https://meeker.io">
+<html lang="en"><head><meta charset="utf-8"><title>John Meeker</title>
+<meta name="description" content="Jet Lag, Rip Map, Great Card Hunt.">
+<link rel="canonical" href="https://meeker.io">
+<link rel="icon" href="assets/favicon.ico">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://meeker.io">
+<meta property="og:title" content="John Meeker">
+<meta property="og:description" content="Jet Lag, Rip Map, Great Card Hunt.">
+<meta property="og:image" content="https://meeker.io/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@meekr5">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e0b09">
+<style>
+@font-face{font-family:Fell;font-display:swap;src:url(im-fell-dw-pica-latin-400-normal.woff2)}
+@font-face{font-family:Fell;font-style:italic;font-display:swap;src:url(im-fell-dw-pica-latin-400-italic.woff2)}
+*{box-sizing:border-box;min-width:0}html{overflow-x:clip;-webkit-text-size-adjust:100%;background:#0e0b09}
+body{margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;background:#0e0b09;color:#eadbc2;font:400 20px/1.6 Fell,Georgia,serif;color-scheme:dark}
+img,canvas{display:block}p,h1,h2,ul{margin:0;padding:0}ul{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:2px solid #a8967b;outline-offset:4px}
+/* links are underlined in pencil */
+a,.pencil{color:inherit;text-decoration:none;padding-bottom:.14em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4C14 1.6 22 4.6 38 3.1S66 2 80 3.7s26-1.5 40-.3' fill='none' stroke='%23a8967b' stroke-width='1.3' stroke-linecap='round' opacity='.75'/%3E%3C/svg%3E") 0 100%/120px 6px repeat-x;transition:background-position .6s}
+a:hover,.pencil:hover{background-position:60px 100%}
 
-  <!-- Open Graph -->
-  <meta property="og:type"        content="website">
-  <meta property="og:url"         content="https://meeker.io">
-  <meta property="og:title"       content="John Meeker">
-  <meta property="og:description" content="Engineering manager with a decade in mobile. Currently at Atlassian on cloud security. Looking for what's next.">
+.pin{height:200vh}.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+#c,.shot,#b,#d,.beam{position:absolute;inset:0;width:100%;height:100%}#c,.shot{height:88%}
+#b,#d,.beam{pointer-events:none}
+#c{opacity:0;transition:opacity .5s;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#c.on{opacity:1}#c:active{cursor:grabbing}#c:focus-visible{outline-offset:-6px}
+#c,.shot{-webkit-mask:linear-gradient(#000 86%,#0000);mask:linear-gradient(#000 86%,#0000)}
+.shot{overflow:hidden;transition:opacity .5s .3s}.shot img{position:absolute;left:50%;top:0;height:100%;width:auto;max-width:none;transform:translateX(-50%)}
+.on3d .shot{opacity:0}.flat .shot{opacity:1!important}.flat #c,.flat #b,.flat #d,.flat .fin,.flat #s,.flat #pull,.flat .sec{display:none}.flat .pin{height:100svh}
+.beam{--l:#ffe9c8;opacity:.12;mix-blend-mode:screen;background:linear-gradient(115deg,#0000 27%,var(--l) 33%,var(--l) 39%,#0000 41%,#0000 42.5%,var(--l) 44.5%,var(--l) 50%,#0000 57%);-webkit-mask:linear-gradient(#000 20%,#0000 82%);mask:linear-gradient(#000 20%,#0000 82%);animation:breathe 13s ease-in-out infinite alternate}
+@keyframes breathe{from{opacity:.07}to{opacity:.15}}
 
-  <!-- Twitter -->
-  <meta name="twitter:card"        content="summary">
-  <meta name="twitter:site"        content="@meekr5">
-  <meta name="twitter:creator"     content="@meekr5">
-  <meta name="twitter:title"       content="John Meeker">
-  <meta name="twitter:description" content="Engineering manager with a decade in mobile. Currently at Atlassian on cloud security. Looking for what's next.">
-
-  <link rel="icon" href="assets/favicon.ico">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-  <!-- Fixed navigation -->
-  <header id="site-nav" class="topBar">
-    <div class="nav-inner">
-      <a href="/" class="logo" aria-label="Home"></a>
-      <nav aria-label="Social links">
-        <ul class="social-nav">
-          <li><a href="https://github.com/jmkr" rel="external" target="_blank" aria-label="GitHub" class="icon-github"></a></li>
-          <li><a href="https://twitter.com/meekr5" rel="external" target="_blank" aria-label="Twitter" class="icon-twitter"></a></li>
-          <li><a href="https://linkedin.com/in/johnkmeeker" rel="external" target="_blank" aria-label="LinkedIn" class="icon-linkedin"></a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Hero -->
-  <section class="landing">
-    <div class="hero-orb" aria-hidden="true"></div>
-    <div class="hero-content" id="hero-content">
-      <h1 id="hero-heading">In theory, there is no difference between theory and practice. In practice, there is.</h1>
-      <p class="hero-sub">Yogi Berra</p>
-      <a class="scroll-cue" href="#about" aria-label="Scroll to about">
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </a>
-    </div>
-  </section>
-
-  <!-- About -->
-  <section id="about" class="about">
-    <div class="container">
-      <div class="about-grid reveal">
-        <div class="about-image">
-          <div class="dt" aria-hidden="true"></div>
-        </div>
-        <div class="about-body">
-          <span class="section-label">// about</span>
-          <p class="meta">New York, NY &nbsp;&middot;&nbsp; <a href="mailto:john@meeker.io" class="available"><span class="dot"></span>Available</a></p>
-          <h2>Hi, I'm John.</h2>
-          <p>
-            I'm an engineering manager at Atlassian, working on cloud security. The decade
-            before that was mobile: iOS and Android at PayPal, Honey, Vidme, and KPCC,
-            as both an IC and an EM.
-          </p>
-          <p>
-            Honestly, the line between the two has always been a little blurry for me,
-            managing and still ending up in PR reviews, IC and always half-thinking about
-            the team. At some point I stopped trying to fight it. Turns out it's been
-            pretty useful.
-          </p>
-          <p>
-            Currently looking for what's next. Security, infrastructure, or mobile. What I
-            care most about is the team: people who are good at what they do and invested
-            in each other's work. <a href="mailto:john@meeker.io">Reach out &rarr;</a>
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Prior Work -->
-  <section class="work">
-    <div class="container">
-      <div class="work-header reveal">
-        <span class="section-label">// prior_work</span>
-      </div>
-      <ul class="apps" id="apps-grid">
-        <li>
-          <div>
-            <img src="assets/images/app-icons/paypal-ios.png" alt="PayPal for iOS" loading="lazy">
-            <span>PayPal for iOS</span>
-          </div>
-        </li>
-        <li>
-          <div>
-            <img src="assets/images/app-icons/honey.jpg" alt="Honey for iOS" loading="lazy">
-            <span>Honey for iOS</span>
-          </div>
-        </li>
-        <li>
-          <div>
-            <img src="assets/images/app-icons/nora.png" alt="NORA" loading="lazy">
-            <span>NORA</span>
-          </div>
-        </li>
-        <li>
-          <div>
-            <img src="assets/images/app-icons/vidme-tvos.png" alt="Vidme for tvOS" loading="lazy">
-            <span>Vidme for tvOS</span>
-          </div>
-        </li>
-        <li>
-          <div>
-            <img src="assets/images/app-icons/vidme-ios.png" alt="Vidme for iOS" loading="lazy">
-            <span>Vidme for iOS</span>
-          </div>
-        </li>
-        <li>
-          <div>
-            <img src="assets/images/app-icons/vidme-cam-ios.png" alt="Vidme Cam" loading="lazy">
-            <span>Vidme Cam</span>
-          </div>
-        </li>
-        <li>
-          <div>
-            <img src="assets/images/app-icons/gifdub.png" alt="Gifdub" loading="lazy">
-            <span>Gifdub</span>
-          </div>
-        </li>
-        <li>
-          <div>
-            <img src="assets/images/app-icons/kpcc-ios.png" alt="KPCC for iPhone" loading="lazy">
-            <span>KPCC for iPhone</span>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer>
-    <p><a href="mailto:john@meeker.io">john@meeker.io</a></p>
-    <p>&copy; <span id="year"></span> John Meeker</p>
-  </footer>
-
-  <script src="script.js"></script>
-</body>
-</html>
+#s{position:absolute;right:12px;top:8px;width:46px;height:46px;display:grid;place-items:center;color:#a8967b}#s[hidden]{display:none}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#s .x,#s.off .w{display:none}#s.off .x{display:inline}
+/* no words: a fingertip shows that the timber turns */
+#finger{position:absolute;left:50%;top:56%;width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(#fff6 25%,#fff2 60%,#fff0 72%);box-shadow:0 0 0 1.5px #ffe9c855;pointer-events:none;opacity:0;animation:drag 3.6s 2.4s ease-in-out 3}@keyframes drag{0%{opacity:0;transform:translate(-52px,16px) scale(1.5)}16%{opacity:1;transform:translate(-52px,16px)}52%{opacity:1;transform:translate(34px,-6px)}76%{opacity:1;transform:translate(52px,-64px)}92%,100%{opacity:0;transform:translate(52px,-64px) scale(1.5)}}.touched #finger,.flat #finger{display:none}
+#pull{position:absolute;left:0;top:0;width:56px;height:66px;touch-action:none;cursor:grab}
+h1{position:absolute;left:0;bottom:26px;padding:0 24px;font-size:clamp(50px,14.4vw,118px);line-height:1;font-weight:400;letter-spacing:-.012em;pointer-events:none}#nm{pointer-events:auto;cursor:default;-webkit-user-select:none;user-select:none}
+section{position:relative;padding:40px 26px 84px;max-width:680px}
+.q{color:#8f7f67;font-size:19px;font-style:italic;font-weight:400}section>*+.q,.q.gap{margin-top:58px}.now{margin-top:6px;font-size:33px;line-height:1.5}.now a{background-position:0 94%}
+.was{margin-top:6px;color:#c9b698}.apps{margin-top:18px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;max-width:440px}.apps img{width:100%;height:auto;aspect-ratio:1;border-radius:23%;filter:saturate(.45) brightness(.78);transition:filter .4s}.apps img:hover{filter:none}
+.con{margin-top:6px;line-height:1.9}#s{transition:color .8s}.dark #s{color:#8794bd}.dark h1{color:#aab6dc}h1{transition:color .8s}
+@media(min-width:800px){.beam{left:15%}h1,section{padding-left:8vw}section{max-width:calc(8vw + 640px)}.shot img{left:62%}#finger{left:62%}}
+@media(max-height:560px){h1{font-size:44px;bottom:18px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main><div class="pin"><div class="stage">
+<div class="shot"><img src="joint.jpg" alt="" width="1400" height="1000"></div>
+<canvas id="b" aria-hidden="true"></canvas>
+<canvas id="c" role="img" tabindex="0" aria-label="An old timber post being mended with a new foot, using a Japanese kanawa tsugi joint. Drag it to turn it any way, tap to open or close it, pinch to look closer."></canvas>
+<div class="beam"></div><canvas id="d" aria-hidden="true"></canvas>
+<div id="finger" aria-hidden="true"></div>
+<button id="pull" type="button" aria-label="Pull the light cord" aria-pressed="false"></button>
+<button id="s" type="button" aria-label="Mute" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><path class="w" d="M15.4 9.2c1.5 1.6 1.5 4 0 5.6M18 6.7c2.9 3 2.9 7.600 0 10.600"/><path class="x" d="M16 9.700l4.600 4.600M20.600 9.700L16 14.300"/></svg></button>
+<h1><span id="nm">John Meeker</span></h1>
+</div></div>
+<section>
+<h2 class="q">Now</h2><ul class="now">
+<li><a href="https://jetlag.meeker.io">Jet Lag</a></li>
+<li><a href="https://rippedmap.com">Rip Map</a></li>
+<li><a href="https://cardhunt.meeker.io">Great Card Hunt</a></li></ul>
+<h2 class="q gap">Before</h2><p class="was">Atlassian, PayPal, Honey, Vidme, KPCC</p>
+<ul class="apps">
+<li><img src="paypal-ios.png" alt="PayPal for iOS" width="88" height="88"></li>
+<li><img src="honey.png" alt="Honey for iOS" width="88" height="88"></li>
+<li><img src="nora.png" alt="NORA" width="88" height="88"></li>
+<li><img src="vidme-tvos.png" alt="Vidme for tvOS" width="88" height="88"></li>
+<li><img src="vidme-ios.png" alt="Vidme for iOS" width="88" height="88"></li>
+<li><img src="vidme-cam-ios.png" alt="Vidme Cam" width="88" height="88"></li>
+<li><img src="gifdub.png" alt="Gifdub" width="88" height="88"></li>
+<li><img src="kpcc-ios.png" alt="KPCC for iPhone" width="88" height="88"></li>
+</ul>
+<h2 class="q gap">Hello</h2><p class="con"><a href="mailto:john@meeker.io">john@meeker.io</a><br><a href="https://github.com/jmkr">GitHub</a>, <a href="https://linkedin.com/in/johnkmeeker">LinkedIn</a>, <a href="https://twitter.com/meekr5">Twitter</a></p>
+</section></main>
+<noscript><style>.pin{height:100svh}#c,#s,#pull,#finger{display:none}</style></noscript>
+<script type="module">
+// If the 3D can't load or start, .flat keeps the still picture and drops the extra scroll.
+import('./shed.js').catch(e=>{console.warn(e);document.documentElement.classList.add('flat')});
+</script>
+</body></html>
