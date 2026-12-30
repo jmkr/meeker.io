@@ -171,16 +171,16 @@ function plate(p) {
     fir(p,i*1.13,.52,.69);
   }
   const sign=group(p,0,1.02,.28);
-  block(sign,ink,0,-.62,0,.18,1.15,.17);
+  block(sign,ink,0,-.62,-.13,.18,1.15,.14);
   block(sign,cream,0,.24,0,2.58,1.32,.135,.045);
-  enamel(sign,0,.24,.072,2.47,1.22,(g,w,h)=>{
+  enamel(sign,0,.24,.08,2.47,1.22,(g,w,h)=>{
     g.fillStyle='#fff0c6';g.fillRect(0,0,w,h);
     g.strokeStyle='#163c59';g.lineWidth=8;g.strokeRect(10,10,w-20,h-20);
     g.textAlign='center';g.fillStyle='#b32918';g.font='italic bold 64px Georgia';g.fillText('Fetch 50',w/2,83);
     g.fillStyle='#153857';g.font='bold 198px monospace';g.fillText('JET·50',w/2,264);
     g.font='bold 33px sans-serif';g.fillText('THE  FIFTY  STATES',w/2,h-41);
   });
-  for(const i of [-1,1])for(const j of [-1,1])oval(sign,gold,i*.95,.24+j*.47,.081,.048,.048,.026);
+  for(const i of [-1,1])for(const j of [-1,1])oval(sign,gold,i*.95,.24+j*.47,.09,.048,.048,.026);
   const pup=jet(p,0,2,-.05,.56);
   return t=>{sign.rotation.y=-.14+t*.28;pup.rotation.z=.1-.46*t;pup.position.y=2+.17*t;};
 }
@@ -347,8 +347,9 @@ export function makeDisplay(canvas,reduced,fallback) {
   function resize(){
     if(!canvas.clientWidth)return;
     const h=canvas.clientHeight,w=canvas.clientWidth;
+    if(!h)return;
     const q=Math.min(2,devicePixelRatio,Math.sqrt(780000/(w*h)));
-    render.setSize(Math.round(w*q),Math.round(h*q),false);
+    if(canvas.width!==Math.round(w*q)||canvas.height!==Math.round(h*q))render.setSize(Math.round(w*q),Math.round(h*q),false);
     const half=2.21*w/h;
     camera.left=-half;camera.right=half;camera.updateProjectionMatrix();schedule();
   }
@@ -367,7 +368,8 @@ export function makeDisplay(canvas,reduced,fallback) {
       models.set(id,{mesh:m,animate:build(m)});
     }
     current=models.get(id);current.mesh.visible=true;
-    held=null;angle=-.12;playing=false;resize();
+    held=null;angle=-.12;playing=false;
+    schedule();
     if(!reduced.matches)play();
   }
   canvas.addEventListener('pointerdown',e=>{
@@ -401,8 +403,11 @@ export function makeDisplay(canvas,reduced,fallback) {
   const view=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)schedule();});
   view.observe(canvas);
   document.addEventListener('visibilitychange',schedule);
+  reduced.addEventListener('change',()=>{
+    if(reduced.matches){playing=false;schedule();}
+  });
   canvas.addEventListener('webglcontextlost',()=>{
     visible=false;view.disconnect();sizing.disconnect();fallback();
   });
-  return {show,play};
+  return {show,play,resize};
 }

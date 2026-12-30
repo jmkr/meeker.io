@@ -71,6 +71,13 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8%;padding-bottom:85px}
 }
 @media(max-height:560px){h1{font-size:44px;bottom:17px}#skip{left:auto;right:24px;bottom:17px}}
 @media(max-width:520px) and (max-height:560px){h1{bottom:56px}#skip{left:24px;right:auto;bottom:8px}}
+@media(max-width:799px) and (max-height:510px) and (orientation:landscape){
+  #work{padding-top:10px}
+  #display{display:grid;grid-template-columns:55% 45%;align-items:center;max-width:520px;margin-bottom:0}
+  #turn-help{font-size:15px}
+  #open{font-size:20px}
+  figcaption{padding-left:18px}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .pin{height:100svh}

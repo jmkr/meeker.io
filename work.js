@@ -53,7 +53,7 @@ function mount(items, makeDisplay) {
   const figure = byId('display');
   const canvas = byId('model');
   const open = byId('open');
-  let current = -1;
+  let current = -1, hoverTimer;
   function fallback() {
     figure.hidden = true;
     bench.classList.remove('enhanced');
@@ -63,7 +63,13 @@ function mount(items, makeDisplay) {
     }
   }
   const stage = makeDisplay(canvas, reduced, fallback);
+  function instructions() {
+    byId('turn-help').textContent = reduced.matches ? 'Drag or tap to turn' : 'Drag to turn · Tap to play';
+  }
+  instructions();
+  reduced.addEventListener('change', instructions);
   function select(index, reveal = false) {
+    clearTimeout(hoverTimer);
     if (figure.hidden) return;
     if (index !== current) {
       current = (index + items.length) % items.length;
@@ -74,12 +80,19 @@ function mount(items, makeDisplay) {
       });
       open.href = entry.url;
       open.textContent = 'Open ' + entry.name;
-      canvas.setAttribute('aria-label', entry.name + ' miniature. Arrow keys turn it. Enter plays it. Home resets it.');
-      stage.show(entry.model);
+      canvas.setAttribute('aria-label', entry.name + ' miniature. Use the arrow keys to turn, Enter to interact and Home to reset.');
+      try { stage.show(entry.model); }
+      catch (error) {
+        fallback();
+        console.warn('Keeping the project links', error);
+        return;
+      }
     } else if (reveal) stage.play();
     const rect = figure.getBoundingClientRect();
     if (reveal && (rect.top < 0 || rect.bottom > innerHeight)) {
-      figure.scrollIntoView({block:'center', behavior:reduced.matches ? 'instant' : 'smooth'});
+      const target = innerWidth < 800 ? byId('work') : figure;
+      target.scrollIntoView({block:target===figure ? 'center' : 'start',
+        behavior:reduced.matches ? 'instant' : 'smooth'});
     }
   }
   items.forEach(({row,link,name}, i) => {
@@ -92,9 +105,13 @@ function mount(items, makeDisplay) {
     button.setAttribute('aria-controls','display');
     button.title = 'Preview ' + name;
     row.append(button);
+    // Moving across the list to turn a model shouldn't swap it out from under you.
     row.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse' && innerWidth >= 800) select(i);
+      if (e.pointerType !== 'mouse' || innerWidth < 800) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => select(i), 155);
     });
+    row.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
     link.addEventListener('focus', () => {
       if (link.matches(':focus-visible')) select(i);
     });
@@ -104,6 +121,7 @@ function mount(items, makeDisplay) {
   byId('next').onclick = () => select(current + 1);
   bench.classList.add('enhanced');
   figure.hidden = false;
+  stage.resize();
   select(0);
 }
 
@@ -118,7 +136,12 @@ export async function init(workshop, saveData) {
     try {
       const {makeDisplay} = await import('./miniatures.js');
       mount(items, makeDisplay);
-    } catch (error) { byId("display").hidden = true; document.querySelector(".bench").classList.remove("enhanced"); document.querySelectorAll(".peek").forEach(b => b.remove()); console.warn('Keeping the project links', error); }
+    } catch (error) {
+      byId('display').hidden = true;
+      document.querySelector('.bench').classList.remove('enhanced');
+      document.querySelectorAll('.peek').forEach(b => b.remove());
+      console.warn('Keeping the project links', error);
+    }
   }, {rootMargin:'80% 0px'});
   observer.observe(byId('work'));
 }
