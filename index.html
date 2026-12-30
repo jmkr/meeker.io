@@ -12,17 +12,20 @@
 <meta name="twitter:site" content="@meekr5">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e0b09">
+<link rel="preload" href="fell.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="joint.webp" as="image" fetchpriority="high">
+<link rel="modulepreload" href="shed.js"><link rel="modulepreload" href="three.min.js"><link rel="modulepreload" href="glsl.js"><link rel="modulepreload" href="air.js"><link rel="modulepreload" href="sound.js">
 <style>
-@font-face{font-family:Fell;font-display:swap;src:url(im-fell-dw-pica-latin-400-normal.woff2)}
-@font-face{font-family:Fell;font-style:italic;font-display:swap;src:url(im-fell-dw-pica-latin-400-italic.woff2)}
+@font-face{font-family:Fell;font-display:swap;src:url(fell.woff2)}
+@font-face{font-family:Fell;font-style:italic;font-display:swap;src:url(fell-italic.woff2)}
 *{box-sizing:border-box;min-width:0}html{overflow-x:clip;-webkit-text-size-adjust:100%;background:#0e0b09}
 body{margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;background:#0e0b09;color:#eadbc2;font:400 20px/1.6 Fell,Georgia,serif;color-scheme:dark}
 img,canvas{display:block}p,h1,h2,ul{margin:0;padding:0}ul{list-style:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 :focus-visible{outline:2px solid #a8967b;outline-offset:4px}
 /* links are underlined in pencil */
-a,.pencil{color:inherit;text-decoration:none;padding-bottom:.14em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4C14 1.6 22 4.6 38 3.1S66 2 80 3.7s26-1.5 40-.3' fill='none' stroke='%23a8967b' stroke-width='1.3' stroke-linecap='round' opacity='.75'/%3E%3C/svg%3E") 0 100%/120px 6px repeat-x;transition:background-position .6s}
-a:hover,.pencil:hover{background-position:60px 100%}
+a{color:inherit;text-decoration:none;padding-bottom:.14em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='6' preserveAspectRatio='none'%3E%3Cpath d='M0 3.4C14 1.6 22 4.6 38 3.1S66 2 80 3.7s26-1.5 40-.3' fill='none' stroke='%23a8967b' stroke-width='1.3' stroke-linecap='round' opacity='.75'/%3E%3C/svg%3E") 0 100%/120px 6px repeat-x;transition:background-position .6s}
+a:hover{background-position:60px 100%}
 
 .pin{height:200vh}.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
 #c,.shot,#b,#d,.beam{position:absolute;inset:0;width:100%;height:100%}#c,.shot{height:88%}
@@ -30,7 +33,7 @@ a:hover,.pencil:hover{background-position:60px 100%}
 #c{opacity:0;transition:opacity .5s;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#c.on{opacity:1}#c:active{cursor:grabbing}#c:focus-visible{outline-offset:-6px}
 #c,.shot{-webkit-mask:linear-gradient(#000 86%,#0000);mask:linear-gradient(#000 86%,#0000)}
 .shot{overflow:hidden;transition:opacity .5s .3s}.shot img{position:absolute;left:50%;top:0;height:100%;width:auto;max-width:none;transform:translateX(-50%)}
-.on3d .shot{opacity:0}.flat .shot{opacity:1!important}.flat #c,.flat #b,.flat #d,.flat .fin,.flat #s,.flat #pull,.flat .sec{display:none}.flat .pin{height:100svh}
+.on3d .shot{opacity:0}.flat .shot{opacity:1!important}.flat #c,.flat #b,.flat #d,.flat #s,.flat #pull{display:none}.flat .pin{height:100svh}
 .beam{--l:#ffe9c8;opacity:.12;mix-blend-mode:screen;background:linear-gradient(115deg,#0000 27%,var(--l) 33%,var(--l) 39%,#0000 41%,#0000 42.5%,var(--l) 44.5%,var(--l) 50%,#0000 57%);-webkit-mask:linear-gradient(#000 20%,#0000 82%);mask:linear-gradient(#000 20%,#0000 82%);animation:breathe 13s ease-in-out infinite alternate}
 @keyframes breathe{from{opacity:.07}to{opacity:.15}}
 
@@ -38,46 +41,53 @@ a:hover,.pencil:hover{background-position:60px 100%}
 /* no words: a fingertip shows that the timber turns */
 #finger{position:absolute;left:50%;top:56%;width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(#fff6 25%,#fff2 60%,#fff0 72%);box-shadow:0 0 0 1.5px #ffe9c855;pointer-events:none;opacity:0;animation:drag 3.6s 2.4s ease-in-out 3}@keyframes drag{0%{opacity:0;transform:translate(-52px,16px) scale(1.5)}16%{opacity:1;transform:translate(-52px,16px)}52%{opacity:1;transform:translate(34px,-6px)}76%{opacity:1;transform:translate(52px,-64px)}92%,100%{opacity:0;transform:translate(52px,-64px) scale(1.5)}}.touched #finger,.flat #finger{display:none}
 #pull{position:absolute;left:0;top:0;width:56px;height:66px;touch-action:none;cursor:grab}
-h1{position:absolute;left:0;bottom:26px;padding:0 24px;font-size:clamp(50px,14.4vw,118px);line-height:1;font-weight:400;letter-spacing:-.012em;pointer-events:none}#nm{pointer-events:auto;cursor:default;-webkit-user-select:none;user-select:none}
+h1{position:absolute;left:0;bottom:26px;padding:0 24px;font-size:clamp(50px,14.4vw,118px);line-height:1;font-weight:400;letter-spacing:-.012em;pointer-events:none}
 section{position:relative;padding:40px 26px 84px;max-width:680px}
 .q{color:#8f7f67;font-size:19px;font-style:italic;font-weight:400}section>*+.q,.q.gap{margin-top:58px}.now{margin-top:6px;font-size:33px;line-height:1.5}.now a{background-position:0 94%}
 .was{margin-top:6px;color:#c9b698}.apps{margin-top:18px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;max-width:440px}.apps img{width:100%;height:auto;aspect-ratio:1;border-radius:23%;filter:saturate(.45) brightness(.78);transition:filter .4s}.apps img:hover{filter:none}
 .con{margin-top:6px;line-height:1.9}#s{transition:color .8s}.dark #s{color:#8794bd}.dark h1{color:#aab6dc}h1{transition:color .8s}
 @media(min-width:800px){.beam{left:15%}h1,section{padding-left:8vw}section{max-width:calc(8vw + 640px)}.shot img{left:62%}#finger{left:62%}}
+@media(min-width:1000px){section{max-width:none;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.15fr) minmax(0,.8fr);gap:0 5vw;padding:72px 8vw 120px;align-items:start}.gap{margin-top:0!important}.now{font-size:clamp(40px,3.7vw,60px);line-height:1.38}.was,.con{font-size:21px}.apps{grid-template-columns:repeat(4,minmax(0,1fr));max-width:270px;gap:13px}}
+.now.many{font-size:26px}@media(min-width:1000px){.now.many{font-size:clamp(28px,2.5vw,40px)}}
 @media(max-height:560px){h1{font-size:44px;bottom:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <main><div class="pin"><div class="stage">
-<div class="shot"><img src="joint.jpg" alt="" width="1400" height="1000"></div>
+<div class="shot"><img src="joint.webp" fetchpriority="high" alt="" width="1400" height="1000"></div>
 <canvas id="b" aria-hidden="true"></canvas>
 <canvas id="c" role="img" tabindex="0" aria-label="An old timber post being mended with a new foot, using a Japanese kanawa tsugi joint. Drag it to turn it any way, tap to open or close it, pinch to look closer."></canvas>
 <div class="beam"></div><canvas id="d" aria-hidden="true"></canvas>
 <div id="finger" aria-hidden="true"></div>
 <button id="pull" type="button" aria-label="Pull the light cord" aria-pressed="false"></button>
 <button id="s" type="button" aria-label="Mute" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/><path class="w" d="M15.4 9.2c1.5 1.6 1.5 4 0 5.6M18 6.7c2.9 3 2.9 7.600 0 10.600"/><path class="x" d="M16 9.700l4.600 4.600M20.600 9.700L16 14.300"/></svg></button>
-<h1><span id="nm">John Meeker</span></h1>
+<h1>John Meeker</h1>
 </div></div>
 <section>
-<h2 class="q">Now</h2><ul class="now">
+<!-- The list below is filled from projects.json, newest first. What is written here is only a spare, for when that can't load. -->
+<div><h2 class="q">Now</h2><ul class="now" id="now">
 <li><a href="https://jetlag.meeker.io">Jet Lag</a></li>
 <li><a href="https://rippedmap.com">Rip Map</a></li>
-<li><a href="https://cardhunt.meeker.io">Great Card Hunt</a></li></ul>
-<h2 class="q gap">Before</h2><p class="was">Atlassian, PayPal, Honey, Vidme, KPCC</p>
+<li><a href="https://cardhunt.meeker.io">Great Card Hunt</a></li></ul></div>
+<div><h2 class="q gap">Before</h2><p class="was">Atlassian, PayPal, Honey, Vidme, KPCC</p>
 <ul class="apps">
-<li><img src="paypal-ios.png" alt="PayPal for iOS" width="88" height="88"></li>
-<li><img src="honey.png" alt="Honey for iOS" width="88" height="88"></li>
-<li><img src="nora.png" alt="NORA" width="88" height="88"></li>
-<li><img src="vidme-tvos.png" alt="Vidme for tvOS" width="88" height="88"></li>
-<li><img src="vidme-ios.png" alt="Vidme for iOS" width="88" height="88"></li>
-<li><img src="vidme-cam-ios.png" alt="Vidme Cam" width="88" height="88"></li>
-<li><img src="gifdub.png" alt="Gifdub" width="88" height="88"></li>
-<li><img src="kpcc-ios.png" alt="KPCC for iPhone" width="88" height="88"></li>
-</ul>
-<h2 class="q gap">Hello</h2><p class="con"><a href="mailto:john@meeker.io">john@meeker.io</a><br><a href="https://github.com/jmkr">GitHub</a>, <a href="https://linkedin.com/in/johnkmeeker">LinkedIn</a>, <a href="https://twitter.com/meekr5">Twitter</a></p>
+<li><img loading="lazy" decoding="async" src="apps/paypal-ios.webp" alt="PayPal for iOS" width="88" height="88"></li>
+<li><img loading="lazy" decoding="async" src="apps/honey.webp" alt="Honey for iOS" width="88" height="88"></li>
+<li><img loading="lazy" decoding="async" src="apps/nora.webp" alt="NORA" width="88" height="88"></li>
+<li><img loading="lazy" decoding="async" src="apps/vidme-tvos.webp" alt="Vidme for tvOS" width="88" height="88"></li>
+<li><img loading="lazy" decoding="async" src="apps/vidme-ios.webp" alt="Vidme for iOS" width="88" height="88"></li>
+<li><img loading="lazy" decoding="async" src="apps/vidme-cam-ios.webp" alt="Vidme Cam" width="88" height="88"></li>
+<li><img loading="lazy" decoding="async" src="apps/gifdub.webp" alt="Gifdub" width="88" height="88"></li>
+<li><img loading="lazy" decoding="async" src="apps/kpcc-ios.webp" alt="KPCC for iPhone" width="88" height="88"></li>
+</ul></div>
+<div><h2 class="q gap">Hello</h2><p class="con"><a href="mailto:john@meeker.io">john@meeker.io</a><br><a href="https://github.com/jmkr">GitHub</a>, <a href="https://linkedin.com/in/johnkmeeker">LinkedIn</a>, <a href="https://twitter.com/meekr5">Twitter</a></p></div>
 </section></main>
 <noscript><style>.pin{height:100svh}#c,#s,#pull,#finger{display:none}</style></noscript>
 <script type="module">
+fetch('projects.json').then(r=>r.json()).then(all=>{
+  const items=all.filter(p=>p&&p.name&&/^https:\/\//.test(p.url)).map(p=>{const li=document.createElement('li'),a=document.createElement('a');a.href=p.url;a.textContent=p.name;li.append(a);return li});
+  const ul=document.getElementById('now');if(items.length){ul.replaceChildren(...items);ul.classList.toggle('many',items.length>6)}
+}).catch(()=>{});
 // If the 3D can't load or start, .flat keeps the still picture and drops the extra scroll.
-import('./shed.js').catch(e=>{console.warn(e);document.documentElement.classList.add('flat')});
+(navigator.connection?.saveData?Promise.reject('data saver is on'):import('./shed.js')).catch(e=>{console.warn(e);document.documentElement.classList.add('flat')});
 </script>
 </body></html>

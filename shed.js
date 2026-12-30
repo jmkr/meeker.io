@@ -56,10 +56,8 @@ const gobo=(()=>{const n=256,d=new Uint8Array(n*n*4),ss=(a,b,x)=>{const t=Math.m
 
 const NZ=(()=>{const n=128,d=new Uint8Array(n*n*n);for(let i=0,a=7;i<d.length;i++){a=Math.imul(a^a>>>15,a|1);a^=a+Math.imul(a^a>>>7,a|61);d[i]=(a=(a^a>>>14)+i*2654435769|0)>>>24}
   const t=new T.Data3DTexture(d,n,n,n);t.format=T.RedFormat;t.minFilter=t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=t.wrapR=T.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t})();
-// Four faces of the post laid side by side, for burning drawings into. Kept in this browser only.
-const TOP=3.6,CW=768,CH2=1104,ink=document.createElement('canvas');ink.width=CW;ink.height=CH2;const ix=ink.getContext('2d');ix.fillStyle='#000';ix.fillRect(0,0,CW,CH2);
-const inkT=new T.CanvasTexture(ink);inkT.generateMipmaps=false;inkT.minFilter=T.LinearFilter;inkT.colorSpace=T.NoColorSpace;let inked=false;
-const U1={uNz:{value:NZ},uCarve:{value:inkT},uTip:{value:new T.Vector4(0,0,0,0)},uSand:{value:0},uFrom:{value:1},uTo:{value:1},uFront:{value:9},uHeat:{value:0},uLit:{value:1},uMark:{value:markTex}};
+const TOP=3.6;
+const U1={uNz:{value:NZ},uLit:{value:1},uMark:{value:markTex}};
 const col=(h,k)=>{const c=new T.Color(h).multiplyScalar(k);return{value:new T.Vector3(c.r,c.g,c.b)}};
 const LP=new T.Vector3(-5.5,5.5,7);
 const UE={uSky:col('#ffe2bd',.14),uGnd:col('#2a190d',.12),uWin:col(win,3.4),uRim:col('#c9b8a4',.8),uWinDir:{value:LP.clone().normalize()}};
@@ -101,8 +99,8 @@ const show=k=>{mix.uniforms.k.value=k;R.setRenderTarget(null);R.render(mixS,eye)
 // ── State ─────────────────────────────────────────────────────
 // How the timber is held: Tq is the tumble, fl how far it has floated off its stone, zm the zoom.
 const Tq=new T.Quaternion(),Q=new T.Quaternion(),qa=new T.Quaternion(),ID=new T.Quaternion(),PL=new T.Vector3(0,.72,0),YA=new T.Vector3(0,1,0),XA=new T.Vector3(1,0,0),ZA=new T.Vector3(0,0,1),av=new T.Vector3(),v3=new T.Vector3(),look=new T.Vector3(),zc=new T.Vector3();
-let free=false,homing=false,fl=0,fv=0,rest=0,zm=1,zmT=1,tool=false,burn=null,hot=0;
-let want=0,cur=0,tap=null,yaw=0,vel=0,pitch=0,lit=1,litT=1,front=9,fin=1,prev=1,heat=0,kick=0,kv=0,lean=0,held=null,busy=false,last=0,was=0,flashK=0,touched=false;
+let free=false,homing=false,fl=0,fv=0,rest=0,zm=1,zmT=1;
+let want=0,cur=0,tap=null,yaw=0,vel=0,pitch=0,lit=1,litT=1,kick=0,kv=0,lean=0,held=null,busy=false,last=0,was=0,flashK=0,touched=false;
 const cBase=new T.Color(lamp),cMoon=new T.Color('#7f9bee');
 const toScreen=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(G.matrixWorld).project(cam);return[(v.x+1)/2*cv.clientWidth,(1-v.y)/2*cv.clientHeight]};
 const over=v=>was<v&&cur>=v;
@@ -117,11 +115,11 @@ const pose=()=>{
   key.position.set(LP.x-.9+1.8*cur,LP.y,LP.z);  // the sun moves on as you scroll
   key.color.copy(cMoon).lerp(cBase,lit);key.intensity=KEY*(.085+.915*lit);S.environmentIntensity=.16+.84*lit;
   boom.intensity=flashK*2.2*(1.6-lit*.6);
-  U1.uLit.value=lit;U1.uFront.value=front;U1.uHeat.value=heat;U1.uFrom.value=prev;U1.uTo.value=fin;
+  U1.uLit.value=lit;
 };
 const events=()=>{
-  if(over(.7)){air.puff([toScreen(0,1.3,.5),toScreen(0,-1.3,.5),toScreen(0,0,.5)],fin===2?20:38);kv=1;sound.thunk(fin);buzz(18);if(fin===2)for(let i=0;i<16;i++)air.ember(...toScreen(rnd(-.5,.5),rnd(-1.3,1.3),.5));if(fin===4)for(let i=0;i<22;i++)air.flake(...toScreen(rnd(-.6,.6),rnd(-1.4,1.4),.5))}
-  if(over(.82))sound.tok(.9,fin);if(over(.92))sound.tok(1,fin);if(over(.985)){air.puff([toScreen(0,0,.7)],14);sound.tok(1.12,fin);kv=.45;buzz(9)}
+  if(over(.7)){air.puff([toScreen(0,1.3,.5),toScreen(0,-1.3,.5),toScreen(0,0,.5)],38);kv=1;sound.thunk();buzz(18);}
+  if(over(.82))sound.tok(.9);if(over(.92))sound.tok(1);if(over(.985)){air.puff([toScreen(0,0,.7)],14);sound.tok(1.12);kv=.45;buzz(9)}
   was=cur;
 };
 const draw=()=>{pose();if(cur!==was)events();S.updateMatrixWorld();R.setRenderTarget(live);R.setClearColor(0,0);R.clear();R.render(S,cam);show(0)};
@@ -133,20 +131,16 @@ const tick=now=>{
   if(last&&now-last<200){slow=now-last>27?slow+1:Math.max(0,slow-1);if(slow>8&&dpr>1.5){dpr=Math.max(1.5,dpr-.25);slow=0;sizeTo(dpr)}}last=now;
   const to=tap??want;cur+=(to-cur)*(1-Math.pow(1-(tap===null?.14:.085),k));if(held===null){yaw+=vel*k;vel*=Math.pow(.95,k);if(Math.abs(vel)<.0004)vel=0}
   zm+=(zmT-zm)*(1-Math.pow(.84,k));if(Math.abs(zmT-zm)<.0008)zm=zmT;
-  hot=burn?1:Math.max(0,hot-.022*k);U1.uTip.value.w=hot;
+
   if(free){fl+=(1-fl)*(1-Math.pow(.92,k));if(held===null){const a=av.length();if(a>1e-5)Tq.premultiply(qa.setFromAxisAngle(v3.copy(av).divideScalar(a),a*k)).normalize();av.multiplyScalar(Math.pow(.972,k));rest+=dt;if(rest>900&&(a<.008||rest>4200))goHome()}}
   else if(homing){if(fv===0){const g=Math.abs(Tq.w)<1?2*Math.acos(Math.min(1,Math.abs(Tq.w))):0;Tq.slerp(ID,Math.min(1,(1-Math.pow(.93,k))+.012*k/Math.max(g,.012)));fl+=(Math.min(1,.16+g*.9)-fl)*(1-Math.pow(.92,k));if(g<.03&&fl<.24){Tq.identity();fv=.0008}}
-    else{fv+=.0052*k;fl-=fv*k;if(fl<=0){fl=fv=0;homing=false;kv=1.1;sound.thunk(fin);sound.clack(.62);buzz(22);air.puff([toScreen(0,-FOOT+.05,.3)],46);air.wind(60)}}}
+    else{fv+=.0052*k;fl-=fv*k;if(fl<=0){fl=fv=0;homing=false;kv=1.1;sound.thunk();sound.clack(.62);buzz(22);air.puff([toScreen(0,-FOOT+.05,.3)],46);air.wind(60)}}}
   lit+=Math.sign(litT-lit)*Math.min(Math.abs(litT-lit),.045*k);
-  if(front<8.5){front+=(fin===2?.034:.05)*k;const y=front,at=()=>{const s=rnd(-.5,.5);return Math.random()<.5?toScreen(s,y>0?y+up.position.y:y,.52):toScreen(-.52,y>0?y+up.position.y:y,s)};
-    if(y<3.4&&!still){if(fin===2){for(let i=0;i<3;i++)air.ember(...at());if(Math.random()<.35)air.smoke(...at())}else if(fin===4){for(let i=0;i<2;i++)air.flake(...at())}else if(fin===1&&Math.random()<.3)air.drop(...at());else if(fin===0&&Math.random()<.8)air.puff([at()],1)}
-    if(front>4.6){front=9;prev=fin;}}
-  if(heat>0){heat=Math.max(0,heat-.0032*k);if(fin===2&&heat>.15&&Math.random()<.16*k)air.ember(...toScreen(rnd(-.5,.5),rnd(-1.9,2.4),.52))}
   kv+=(-kick*.34-kv*.2)*k;kick+=kv*k*.5;if(Math.abs(kick)+Math.abs(kv)<.004)kick=kv=0;
   lean*=Math.pow(.94,k);if(Math.abs(lean)>.0005)lean=Math.abs(lean)*Math.sign(Math.sin(now*.014))*1;else lean=0;
   flashK*=Math.pow(.88,k);if(flashK<.01)flashK=0;
   if(Math.abs(to-cur)<.0005)cur=to;
-  const go=cur!==to||vel!==0||lit!==litT||front<8.5||heat>0||kick!==0||lean!==0||flashK>0||free||homing||zm!==zmT||burn||hot>0;
+  const go=cur!==to||vel!==0||lit!==litT||kick!==0||lean!==0||flashK>0||free||homing||zm!==zmT;
   draw();air.wind(vel*900);if(still)air.once();
   if(go||held!==null)requestAnimationFrame(tick);else{busy=false;last=0;if(dpr<full()){sizeTo(full());draw()}settle()}
 };
@@ -195,16 +189,14 @@ const air=makeAir({back:$('b'),front:$('d'),still,sound,look:()=>({lit,shaft,rim
   onTick:(x,y,fl)=>{pull.style.transform=`translate(${(x-28).toFixed(1)}px,${(y-22).toFixed(1)}px)`;beam.style.filter=fl>.05?`brightness(${(1+fl*1.6).toFixed(2)})`:''}});
 air.onFlash=c=>{boom.color.set(c);boom.position.x=rnd(-5,5);flashK=1;go()};
 
-// ── Secrets ───────────────────────────────────────────────────
+// ── Fireworks ───────────────────────────────────────────────────
 const show10=()=>{for(let i=0;i<9;i++)setTimeout(()=>air.rocket(i>6),i*330)};
 
 
 // ── Touch ─────────────────────────────────────────────────────
 const sb=$('s');let quiet=false;
 const wakeSound=()=>{if(sound.wake())sb.hidden=false;if(!touched){touched=true;root.classList.add('touched')}};
-sb.addEventListener('click',()=>{quiet=!quiet;sound.mute(quiet);sb.classList.toggle('off',quiet);sb.setAttribute('aria-pressed',quiet);if(!quiet)setTimeout(()=>sound.tok(1,fin),60)});
-const finish=i=>{if(i===fin&&front>8)return;prev=front>8?fin:prev;fin=i;front=still?9:-2.7;if(still)prev=i;heat=i===2?1:0;sound.finishSound(i);go()};
-
+sb.addEventListener('click',()=>{quiet=!quiet;sound.mute(quiet);sb.classList.toggle('off',quiet);sb.setAttribute('aria-pressed',quiet);if(!quiet)setTimeout(()=>sound.tok(1),60)});
 const lights=()=>{litT=litT?0:1;sound.click();buzz(10);air.flies(!litT);root.classList.toggle('dark',!litT);pull.setAttribute('aria-pressed',!litT);chimes=0;go()};
 {let y0=0,x0=0,moved=0;
 pull.addEventListener('pointerdown',e=>{if(e.button)return;pull.setPointerCapture(e.pointerId);const p=air.cord.pts.at(-1);x0=e.clientX-p.x;y0=e.clientY-p.y;air.cord.hx=p.x;air.cord.hy=p.y;air.cord.held=true;moved=0});
@@ -225,35 +217,25 @@ const poke=(x,y)=>{
   if(o==='stone'){const t=performance.now();knocks=t-knockT<1600?knocks+1:1;knockT=t;sound.clack(1+knocks*.07);kv=.25;air.puff([[px,py]],5);go();return}
   if(litT===0&&o!=='wood'){sound.note(sound.penta[Math.min(9,Math.max(0,Math.floor((1-py/r.height)*10)))]);air.call(px,py);if(++chimes===7){air.gather();setTimeout(()=>{[261.63,329.63,392,523.25,659.25].forEach((f,i)=>sound.note(f,.12,i*.12))},700);chimes=0}return}
   flip()};
-const toScreenW=(x,y,z)=>{const v=new T.Vector3(x,y,z).project(cam);return[(v.x+1)/2*cv.clientWidth,(1-v.y)/2*cv.clientHeight]};
 
 // One finger on the timber turns it any way you like; push it up or down and it lifts off its stone. Two fingers zoom.
 // Anywhere else, sideways spins it and up or down scrolls the page as normal.
 let sx=0,sy=0,lx=0,ly=0,lt=0,moved=false,grab=false,upd=0,pin2=0;const fingers=new Map();
 const spread=()=>{const[a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
 cv.addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length>1||what(t.clientX,t.clientY)==='wood'||what(t.clientX,t.clientY)==='paw')e.preventDefault()},{passive:false});
-// burning a line
-const spot=(x,y)=>{what(x,y);const h=rc.intersectObjects([lo,up],false)[0];if(!h)return null;const p=h.object.worldToLocal(h.point.clone()),d=h.object===lo?1:-1,X=-d*p.y,H=d*p.x,zf=Math.abs(p.z)>=Math.abs(X);if(Math.max(Math.abs(X),Math.abs(p.z))<.47)return null;
-  const f=zf?(p.z>0?0:1):(X>0?2:3);return{f,x:(f+.5+Math.max(-.49,Math.min(.49,zf?X:p.z)))/4*CW,y:(1-(H+FOOT)/(TOP+FOOT))*CH2,X,H,z:p.z}};
-const scorch=(x,y)=>{const n=spot(x,y);if(!n){burn={};return}const o=burn&&burn.f===n.f&&Math.hypot(burn.x-n.x,burn.y-n.y)<170?burn:n;
-  ix.save();ix.beginPath();ix.rect(n.f*CW/4,0,CW/4,CH2);ix.clip();ix.lineCap='round';ix.globalCompositeOperation='lighten';for(const[w,c]of[[21,'#1c1c1c'],[15,'#363636'],[10.5,'#7a7a7a'],[7.5,'#fff']]){ix.strokeStyle=c;ix.lineWidth=w;ix.beginPath();ix.moveTo(o.x,o.y);ix.lineTo(n.x+.01,n.y);ix.stroke()}ix.restore();
-  inkT.needsUpdate=true;inked=true;burn=n;U1.uTip.value.set(n.X,n.H,n.z,1);const b=cv.getBoundingClientRect(),px=x-b.left,py=y-b.top;for(let i=0;i<2;i++)air.ember(px+rnd(-3,3),py);if(Math.random()<.4)air.smoke(px,py-6);if(Math.random()<.2)buzz(4)};
-let saveT=0;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('shed-ink',ink.toDataURL('image/png'))}catch{}},500)};
 cv.addEventListener('pointerdown',e=>{if(e.button)return;fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
-  if(fingers.size===2){pin2=spread()/zmT;moved=true;if(burn){burn=null;sound.sizzle(false)}const[a,b]=[...fingers.values()];what((a.x+b.x)/2,(a.y+b.y)/2);const h=rc.intersectObjects([lo,up,peg,stone],false)[0];if(h&&zmT>.97)zc.set(h.point.x,h.point.y,0);return}
-  if(fingers.size>2)return;held=e.pointerId;sx=lx=e.clientX;sy=ly=e.clientY;lt=e.timeStamp;moved=false;upd=0;vel=0;av.set(0,0,0);const o=what(e.clientX,e.clientY);grab=o==='wood'||o==='paw';
-  if(tool&&grab){wakeSound();sound.sizzle(true);scorch(e.clientX,e.clientY);moved=true;go()}});
+  if(fingers.size===2){pin2=spread()/zmT;moved=true;const[a,b]=[...fingers.values()];what((a.x+b.x)/2,(a.y+b.y)/2);const h=rc.intersectObjects([lo,up,peg,stone],false)[0];if(h&&zmT>.97)zc.set(h.point.x,h.point.y,0);return}
+  if(fingers.size>2)return;held=e.pointerId;sx=lx=e.clientX;sy=ly=e.clientY;lt=e.timeStamp;moved=false;upd=0;vel=0;av.set(0,0,0);const o=what(e.clientX,e.clientY);grab=o==='wood'||o==='paw';});
 cv.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;
   if(fingers.size===2){zmT=Math.min(1.25,Math.max(.26,pin2>0?1/(spread()/pin2):1));touched=true;root.classList.add('touched');go();return}
   if(e.pointerId!==held)return;
-  if(burn){for(const c of(e.getCoalescedEvents?.()||[]).concat(e))scorch(c.clientX,c.clientY);go();return}
   const dx=e.clientX-lx,dy=e.clientY-ly,dt=Math.max(1,e.timeStamp-lt);if(Math.hypot(e.clientX-sx,e.clientY-sy)>7)moved=true;if(!moved)return;const g=.0105*Math.max(.35,zm);
-  if(grab&&!tool){upd+=dy;if(!free&&!homing&&Math.abs(upd)>20&&Math.abs(e.clientY-sy)>20){free=true;rest=0;sound.lift();air.puff([toScreen(0,-FOOT+.05,.3)],14)}if(homing){free=true;homing=false;fv=0}}
+  if(grab){upd+=dy;if(!free&&!homing&&Math.abs(upd)>20&&Math.abs(e.clientY-sy)>20){free=true;rest=0;sound.lift();air.puff([toScreen(0,-FOOT+.05,.3)],14)}if(homing){free=true;homing=false;fv=0}}
   if(free&&grab){rest=0;Tq.premultiply(qa.setFromAxisAngle(XA,dy*g)).premultiply(qa.setFromAxisAngle(YA,dx*g)).normalize();av.multiplyScalar(.5).add(v3.set(dy*g,dx*g,0).multiplyScalar(16/dt*.5))}
   else{yaw+=dx*g;vel=vel*.5+dx*g*(16/dt)*.5;if(e.pointerType==='mouse'&&!grab)pitch=Math.min(.75,Math.max(-.22,pitch+dy*.003))}
   lx=e.clientX;ly=e.clientY;lt=e.timeStamp;touched=true;root.classList.add('touched');go()});
 const drop=e=>{if(!fingers.delete(e.pointerId))return;if(fingers.size===1){const[[id,f]]=[...fingers];held=id;lx=f.x;ly=f.y;lt=e.timeStamp;if(zmT>.93)zmT=1;return}
-  if(e.pointerId!==held)return;held=null;if(burn){burn=null;sound.sizzle(false);save();go();return}
+  if(e.pointerId!==held)return;held=null;
   if(e.type==='pointerup'&&!moved){poke(e.clientX,e.clientY);return}if(still||e.timeStamp-lt>90){vel=0;av.set(0,0,0)}rest=0;if(av.length()>.5)av.setLength(.5);if(still&&free){goHome()}
   if(Math.abs(vel)>.34||av.length()>.36){if(Math.abs(vel)>.34)vel=Math.sign(vel)*Math.min(.9,Math.abs(vel)*1.5);wakeSound();sound.whoosh(.4);air.swirl();if(!free)lean=.05}go()};
 cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
@@ -270,9 +252,11 @@ setInterval(()=>{if(Y()!==y0){y0=Y();for(let i=0;i<26;i++)setTimeout(()=>air.roc
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTrace();else if(!busy)settle()});
 
 // ── Go ────────────────────────────────────────────────────────
-addEventListener('scroll',read,{passive:true});new ResizeObserver(size).observe(stage);
-new IntersectionObserver(e=>{onScreen=e.at(-1).isIntersecting;air.show(onScreen);if(!onScreen)stopTrace();else if(!busy)settle()}).observe(stage);
 cv.addEventListener('webglcontextlost',()=>root.classList.add('flat'));cv.addEventListener('webglcontextrestored',()=>{root.classList.remove('flat');size()});
-size();air.run();cv.classList.add('on');root.classList.add('on3d');
+// build the shaders in the background, so the page never freezes while it loads
+S.updateMatrixWorld();R.setRenderTarget(live);await R.compileAsync(S,cam).catch(()=>{});R.setRenderTarget(null);
+size();new ResizeObserver(()=>{if(stage.clientWidth!==air.w||stage.clientHeight!==air.h)size()}).observe(stage);addEventListener('scroll',read,{passive:true});
+new IntersectionObserver(e=>{onScreen=e.at(-1).isIntersecting;air.show(onScreen);if(!onScreen)stopTrace();else if(!busy)settle()}).observe(stage);
+air.run();cv.classList.add('on');root.classList.add('on3d');
 if(!still)setTimeout(()=>{if(held===null&&!touched){vel=.024;go()}},900); // a small turn, so people know it moves
-self.shed={dog:()=>air.dog(),finish,lights,fireworks:show10,spin:v=>{vel=v||.3;go()},open:()=>{tap=0;go()},shut:()=>{tap=1;go()}};
+self.shed={dog:()=>air.dog(),lights,fireworks:show10,spin:v=>{vel=v||.3;go()},open:()=>{tap=0;go()},shut:()=>{tap=1;go()}};

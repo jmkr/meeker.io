@@ -10,7 +10,7 @@ const HEAD=(()=>{const half=[[0,.98],[-.2,.9],[-.34,.6],[-.56,.34],[-.7,.02],[-.
 
 export const makeAir=({back,front,still,sound,look,onTick})=>{
   const bx=back.getContext('2d'),fx=front.getContext('2d');
-  let w=0,h=0,floorY=0,wind=0,seen=true,last=0,motes=[],chips=[],flies=[],sparks=[],rockets=[],prints=[],dog=null,plant=null,flash=0,flashC='#fff',swirl=0,gather=0,call=null,lamp=true;
+  let w=0,h=0,floorY=0,wind=0,seen=true,last=0,motes=[],chips=[],flies=[],sparks=[],rockets=[],prints=[],dog=null,flash=0,flashC='#fff',swirl=0,gather=0,call=null,lamp=true;
   const bed=document.createElement('canvas'),bedx=bed.getContext('2d');let bedN=0;
   const cord={x:36,len:0,pts:[],held:false,hx:0,hy:0,kick:0};
   const A={get w(){return w},get h(){return h},cord,wind:0};
@@ -29,10 +29,6 @@ export const makeAir=({back,front,still,sound,look,onTick})=>{
   const TONE=['#e9c48f','#c9935a','#f3dcb4','#8a5b38'];
   A.chip=(x,y,o={})=>chips.push({x,y,vx:rnd(-.1,.1),vy:rnd(-.12,.02),g:rnd(.4,1.3),r:rnd(.6,2.2),a:rnd(.5,.95),o:rnd(0,6),w:rnd(-.01,.01),t:0,l:rnd(1300,3000),c:TONE[Math.random()*4|0],z:floorY+rnd(-26,9),...o});
   A.puff=(pts,n)=>{for(let i=0;i<n;i++){const[x,y]=pts[i%pts.length],d=Math.random()<.5?-1:1;A.chip(x+d*rnd(4,w<800?70:85),y+rnd(-4,4),{vx:d*rnd(.02,.19),vy:rnd(-.15,.02)})}};
-  A.ember=(x,y)=>chips.push({x,y,vx:rnd(-.02,.05),vy:rnd(-.11,-.03),g:-rnd(.06,.3),r:rnd(1.4,4.4),a:1,o:0,w:0,t:0,l:rnd(900,3200),c:Math.random()<.7?'#ff7a1c':'#ffc04a',lit:1});
-  A.smoke=(x,y)=>chips.push({x,y,vx:rnd(-.01,.03),vy:rnd(-.05,-.02),g:-.05,r:rnd(10,24),a:.07,o:0,w:0,t:0,l:rnd(2200,4200),c:'#8d8377',smoke:1});
-  A.flake=(x,y)=>chips.push({x,y,vx:rnd(-.05,.05),vy:rnd(-.09,.01),g:rnd(.03,.16),r:rnd(1,3),a:1,o:rnd(0,6),w:rnd(-.004,.004),t:0,l:rnd(1800,4200),c:'#ffcf6b',gold:1});
-  A.drop=(x,y)=>chips.push({x,y,vx:0,vy:.01,g:1.1,r:rnd(1,1.9),a:.8,o:1.57,w:0,t:0,l:1500,c:look().oil||'#b5712f'});
 
   // fireflies
   A.flies=on=>{lamp=!on;if(on&&!flies.length)flies=Array.from({length:HEAD.length},(_,i)=>({x:rnd(0,w),y:rnd(h*.1,h*.8),vx:0,vy:0,p:rnd(0,7),s:rnd(.6,1.5),i,b:i%3===0,a:0}));gather=0;call=null};
@@ -42,7 +38,6 @@ export const makeAir=({back,front,still,sound,look,onTick})=>{
   A.rocket=(big)=>{const c=['#ffcf6b','#ff6a4a','#8fd6ff','#b9ff9e','#ffa6d6','#ffffff'][Math.random()*6|0];rockets.push({x:rnd(w*.08,w*.92),y:h*.78,ty:rnd(h*.07,h*.34),c,big})};
   // the dog
   A.dog=(quiet)=>{if(dog)return false;const d=Math.random()<.5?1:-1,s=Math.min(1.25,Math.max(.82,h/820));dog={d,s,x:d>0?-150*s:w+150*s,ph:0,wait:0,stop:w<800?w*.5-d*55*s:w*.62-d*70*s,done:false,step:0,quiet};return true};
-  A.plant=x=>{if(!plant)plant={x,t:0}};
   A.busy=()=>!!(dog||rockets.length||sparks.length||chips.length>3);
 
   const drawDog=(x,D,now)=>{
@@ -88,16 +83,10 @@ export const makeAir=({back,front,still,sound,look,onTick})=>{
     // sawdust that has settled, and paw prints in it
     fx.globalAlpha=.35+.65*L.lit;fx.drawImage(bed,0,0,w,h);
     prints=prints.filter(p=>now-p.t<11000);for(const p of prints){fx.globalAlpha=.34*(1-(now-p.t)/11000)*(.4+.6*L.lit);fx.fillStyle='#d9b483';fx.save();fx.translate(p.x,p.y);fx.scale(p.d*.8,.42);for(const[a,b,r]of[[0,0,4.6],[4.6,-5.4,2],[6.6,-1.6,2],[6.6,2.4,2],[4.4,6,2]]){fx.beginPath();fx.arc(a,b,r,0,TAU);fx.fill()}fx.restore()}
-    // sprout
-    if(plant){plant.t+=dt;const g=Math.min(1,plant.t/2600),e=1-(1-g)**3,H=54*e,sw=Math.sin(now*.0013)*3*e+wind*.25,x=plant.x,y=floorY-4;fx.globalAlpha=.4+.6*L.lit;fx.strokeStyle='#7f9a3c';fx.lineWidth=2.2;fx.lineCap='round';fx.beginPath();fx.moveTo(x,y);fx.quadraticCurveTo(x-6*e,y-H*.5,x+sw,y-H);fx.stroke();
-      const leaf=(px,py,a,l,c)=>{fx.save();fx.translate(px,py);fx.rotate(a);fx.fillStyle=c;fx.beginPath();fx.moveTo(0,0);fx.quadraticCurveTo(l*.5,-l*.42,l,0);fx.quadraticCurveTo(l*.5,l*.3,0,0);fx.fill();fx.restore()},u=Math.max(0,(g-.35)/.65),v=1-(1-u)**3;
-      leaf(x+sw,y-H,-.55+sw*.02,21*v,'#a9c455');leaf(x+sw,y-H,Math.PI+.5+sw*.02,19*v,'#87a83f');leaf(x-3*e,y-H*.5,-.3,12*Math.max(0,v*1.4-.4),'#93b248')}
-    // chips, embers, flakes
+    // chips
     const land=[];chips=chips.filter(c=>{if((c.t+=dt)>=c.l)return false;if(!c.lit&&!c.smoke&&!c.gold&&c.y>=c.z&&c.vy>0){land.push(c);return false}return true});
     for(const c of land)if(bedN<700){bedN++;bedx.globalAlpha=c.a*.8;bedx.fillStyle=c.c;bedx.save();bedx.translate(c.x,c.z);bedx.rotate(rnd(-.5,.5));bedx.fillRect(-c.r,-c.r*.3,c.r*2,c.r*.6);bedx.restore()}
     for(const c of chips){const f=Math.pow(.955,k);c.vx=c.vx*f+(c.lit||c.gold?Math.sin(now*.004+c.y*.05)*.0025*k:0);c.vy=c.vy*f+.0142*c.g*k*(dt/16.7>0?1:0);c.x+=(c.vx+wind*.002)*dt;c.y+=c.vy*dt;c.o+=c.w*dt;const q=1-c.t/c.l;
-      if(c.lit){fx.globalCompositeOperation='lighter';fx.globalAlpha=q*rnd(.55,1);const r=c.r*(1+q);fx.drawImage(glow(c.c),c.x-r,c.y-r,r*2,r*2);fx.globalCompositeOperation='source-over';continue}
-      if(c.smoke){const r=c.r*(1.6-q);fx.globalAlpha=c.a*q*Math.min(1,(1-q)*5);fx.fillStyle=c.c;fx.beginPath();fx.arc(c.x,c.y,r,0,TAU);fx.fill();continue}
       fx.globalAlpha=Math.min(1,q*1.6)*c.a*(c.gold?.45+.55*Math.abs(Math.sin(c.o*3+now*.006)):1)*(.35+.65*L.lit);fx.fillStyle=c.c;fx.save();fx.translate(c.x,c.y);fx.rotate(c.o);fx.fillRect(-c.r,-c.r*.4,c.r*2,c.r*.8);fx.restore()}
     // the dog
     if(dog){const D=dog;fx.globalAlpha=1;

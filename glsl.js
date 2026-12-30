@@ -9,12 +9,12 @@ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(
 `;
 
 export const LIB=NOISE+`
-uniform highp sampler3D uNz;uniform sampler2D uCarve;uniform vec4 uTip;uniform float uSand;
+uniform highp sampler3D uNz;
 // the same noise from a lookup, for detail too fine to need exactness
 float nt(vec3 x){vec3 i=floor(x),f=fract(x);return texture(uNz,(i+f*f*(3.-2.*f)+.5)/128.).r;}
 struct Wd{vec3 a,b,k0,k1;float s,f,age,dir;};
 struct Mt{vec3 c,e;float r,m,k,h;}; // colour, glow, roughness, metal, lacquer coat, height
-uniform float uFrom,uTo,uFront,uHeat,uLit;
+uniform float uLit;
 uniform sampler2D uMark;
 const float jJ=1.4,jK=.12,jU=.11,FOOT=2.15,TOP=3.6;
 
@@ -52,39 +52,15 @@ float seam(vec2 p){
   d=min(d,min(seg(p,vec2(jK,-.12),vec2(-jK,-.12)),seg(p,vec2(-jK,-.12),vec2(-jK,.12))));
   return min(d,min(seg(p,vec2(-jK,.12),vec2(-jJ,.25)),seg(p,vec2(-jJ,.25),vec2(-jJ+jU,.5))));
 }
-// charred timber splits into scales
-float cells(vec3 x){vec3 i=floor(x-.5);float a=9.,b=9.;
-  for(int n=0;n<8;n++){vec3 g=i+vec3(n&1,(n>>1)&1,n>>2);vec3 r=g+.5+.75*(h33(g)-.5)-x;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}
-  return sqrt(b)-sqrt(a);}
-
-Mt skin(float id,vec3 p,vec4 w,Wd W){
+Mt skin(vec3 p,vec4 w,Wd W){
   Mt m;vec3 c=mix(W.a,W.b,w.x);
   c=mix(c,W.b*.62,w.z*.55);
   c=mix(c,vec3(dot(c,vec3(.35,.45,.2)))*vec3(1.06,1.,.93),W.age*.38*ns(p*vec3(.9,2.5,2.5)+W.s));
   c=mix(c,W.b*.12,w.w);
   float amp=mix(.006,.011,W.age);
   m.c=c;m.r=clamp(.66-.2*w.x+.3*W.age+w.w,.3,1.);m.m=0.;m.k=0.;m.e=vec3(0);m.h=w.y*amp;
-  if(id<.5)return m;
-  vec3 oil=pow(c,vec3(1.12,1.3,1.55))*1.05;
-  if(id<1.5||(W.dir==0.&&id<2.5)){m.c=oil;m.r*=.6;m.k=.6*(1.-w.w);m.h*=.7;return m;}
-  if(id<2.5){ // burnt
-    float s=cells(p*vec3(4.2,8.5,8.5)+W.s),cr=1.-smoothstep(.02,.2,s),fine=nt(p*vec3(6.,70.,70.)+W.s);
-    m.c=mix(vec3(.02,.019,.019),vec3(.085,.082,.084),fine*fine*(1.-cr)+.25*w.x*(1.-cr));m.c*=1.-.75*cr;
-    m.r=mix(.42,.95,cr);m.h=-cr*.03+w.y*.004+fine*.002;
-    float glow=smoothstep(.35,.75,ns(p*vec3(1.3,2.2,2.2)+W.s+3.));
-    m.e=vec3(1.,.17,.02)*pow(cr,1.6)*uHeat*(.25+2.6*glow);return m;}
-  float ey=.5-abs(p.y),ez=.5-abs(p.z),ar=max(ey,ez);
-  if(id<3.5){ // lacquer: red worn through to black at the corners, the way old bowls go
-    float wear=1.-smoothstep(.0,.05+.13*ns(p*vec3(2.,7.,7.)+W.s),ar);
-    wear=max(wear,smoothstep(.66,.72,ns(p*vec3(1.1,3.,3.)+W.s+40.)*.62+ns(p*vec3(5.,17.,17.)+W.s)*.38)*.92);wear=max(wear,w.w);if(W.dir==0.)wear=1.;
-    m.c=mix(vec3(.27,.017,.0065)*(.72+.45*(1.-w.x)),vec3(.012,.0095,.0085),wear);m.r=.32;m.k=1.;m.h=w.y*amp*.18;return m;}
-  // gold: mended, and proud of it
-  float g=w.w,d=seam(p.xy),n=ns(p*11.+W.s),inn=step(max(abs(p.y),abs(p.z)),.485);
-  if(W.dir!=0.)g=max(g,(1.-smoothstep(.026,.034,d+.022*(n-.5)))*mix(1.,smoothstep(.5,.62,ns(p*vec3(3.,4.,4.)+8.)),inn));else g=1.;
-  if(W.age>.5){ // a few more veins, forked like lightning
-    vec3 v=p*vec3(.9,1.9,1.9)+W.s+31.+.3*vec3(ns(p*3.1),ns(p*3.1+9.),ns(p*3.1+18.))+.09*vec3(ns(p*13.),ns(p*13.+9.),ns(p*13.+18.));float a=ns(v),e=.03;vec3 q=vec3(ns(v+vec3(e,0,0))-a,ns(v+vec3(0,e,0))-a,ns(v+vec3(0,0,e))-a)/e*vec3(.9,1.9,1.9);
-    float gl=length(vec2(q.x,abs(p.z)>abs(p.y)?q.y:q.z));g=max(g,(1.-smoothstep(.009,.016,abs(a-.5)/max(gl,.5)))*smoothstep(.7,1.3,gl)*smoothstep(.4,.52,ns(p*vec3(.9,1.2,1.2)+W.s+12.)));}
-  m.c=mix(oil*mix(.85,.5,W.age),vec3(1.,.6,.15),g);m.m=g*.9;m.r=mix(.55,.3+.16*n,g);m.k=.35*(1.-g);m.h=mix(m.h,.007+.003*n,g);m.e=vec3(1.,.5,.1)*g*.1*(.3+.7*uLit);return m;
+  // oiled
+  m.c=pow(c,vec3(1.12,1.3,1.55))*1.05;m.r*=.6;m.k=.6*(1.-w.w);m.h*=.7;return m;
 }
 
 // The marks nobody is meant to see. Left half of uMark: inside the joint. Right half: only glows with the lights out.
@@ -99,27 +75,7 @@ vec4 mark(vec3 p,Wd W){
 }
 
 Mt look(vec3 p,Wd W){
-  vec4 w=wd(p,W);Mt m;
-  if(uFront>8.)m=skin(uTo,p,w,W);
-  else{
-    float hg=W.dir*p.x+.5*(ns(p*vec3(1.4,3.,3.)+5.)-.5)+.09*(ns(p*15.)-.5),f=smoothstep(-.03,.03,hg-uFront);
-    if(f<=0.)m=skin(uTo,p,w,W);else if(f>=1.)m=skin(uFrom,p,w,W);
-    else{m=skin(uTo,p,w,W);Mt o=skin(uFrom,p,w,W);m.c=mix(m.c,o.c,f);m.e=mix(m.e,o.e,f);m.r=mix(m.r,o.r,f);m.m=mix(m.m,o.m,f);m.k=mix(m.k,o.k,f);m.h=mix(m.h,o.h,f);}
-    float d=hg-uFront;
-    if(uTo>1.5&&uTo<2.5&&W.dir!=0.){m.c*=mix(1.,.25,smoothstep(.5,.0,d)*step(0.,d));m.e+=vec3(1.,.27,.035)*7.*exp(-abs(d-.02)*20.)*(.5+ns(p*22.));}
-    if(uTo>3.5)m.e+=vec3(1.,.6,.2)*2.2*exp(-abs(d)*34.);
-  }
-  // whatever the visitor has burnt into it
-  if(W.dir!=0.){float X=-W.dir*p.y,h=W.dir*p.x;
-    if(max(abs(X),abs(p.z))>.488){
-      bool zf=abs(p.z)>=abs(X);float fc=zf?(p.z>0.?0.:1.):(X>0.?2.:3.),s=zf?X:p.z;
-      float a=texture(uCarve,vec2((fc+.5+clamp(s,-.497,.497))/4.,(h+FOOT)/(TOP+FOOT))).r;
-      if(uSand>.5&&uFront<8.)a*=smoothstep(-.05,.1,h-uFront);
-      if(a>.01){float g=smoothstep(.3,.75,a),au=step(3.5,uTo)*step(8.,uFront);
-        m.c=mix(m.c*(1.-.62*smoothstep(.0,.34,a)),mix(vec3(.013,.009,.007),vec3(1.,.6,.15),au),g);m.r=mix(m.r,mix(.8,.32,au),g);m.k*=1.-g;m.m=mix(m.m,.9*au,g);m.h-=g*mix(.016,-.004,au);
-        m.e*=1.-g;m.e+=g*au*vec3(1.,.5,.1)*.1;
-        float d=length(vec3(X,h,p.z)-uTip.xyz);m.e+=uTip.w*vec3(1.,.3,.04)*(g*9.*exp(-d*7.)+smoothstep(.0,.3,a)*3.*exp(-d*22.));}
-    }}
+  Mt m=skin(p,wd(p,W),W);
   vec4 k=mark(p,W);
   if(k.a>0.){m.c=mix(m.c,k.rgb,k.a*.92);m.m*=1.-k.a;m.r=mix(m.r,1.,k.a);m.e+=vec3(.35,1.,.62)*k.a*.5*(1.-uLit);}
   else if(k.a<0.)m.e+=vec3(.3,1.,.6)*-k.a*.85*(1.-uLit);
