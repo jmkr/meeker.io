@@ -1,5 +1,5 @@
 // All the sound in the workshop. No recordings: struck wood is a few short ringing notes plus the click of the hit.
-let ac=null,bus=null,air=null,muted=false,timers=[],night=false;
+let ac=null,bus=null,air=null,muted=false,night=false;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 export const setNight=n=>{night=n};
 export const isOn=()=>!!ac&&ac.state==='running'&&!muted;
@@ -23,7 +23,7 @@ export const wake=()=>{
   if(ac.state!=='running')ac.resume().catch(()=>{});
   return true;
 };
-export const mute=m=>{muted=m;if(ac){bus.gain.setTargetAtTime(m?0:.9,ac.currentTime,.03);air.gain.setTargetAtTime(m?0:1,ac.currentTime,.4)}};
+export const mute=m=>{muted=m;if(ac){bus.gain.setTargetAtTime(m?0:.9,ac.currentTime,.03);air.gain.cancelScheduledValues(ac.currentTime);air.gain.setTargetAtTime(m?0:1,ac.currentTime,.06)}};
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume().catch(()=>{})});
 
 const strike=(notes,len,v,bite,o={})=>{
@@ -55,7 +55,7 @@ const ambience=()=>{
   air.gain.setTargetAtTime(1,ac.currentTime+.5,1.5);
   const n=ac.sampleRate*4|0,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);let lp=0;for(let i=0;i<n;i++){lp+=((Math.random()*2-1)-lp)*.03;x[i]=lp*Math.min(1,Math.min(i,n-i)/2000)}
   const s=ac.createBufferSource();s.buffer=b;s.loop=true;const g=vol(.11),l=ac.createOscillator(),lg=vol(.06);l.frequency.value=.07;chain(l,lg);lg.connect(g.gain);chain(s,filt('lowpass',420),g,air);s.start();l.start();
-  const every=(a,z,f)=>{const go=()=>{timers.push(setTimeout(()=>{if(isOn())f();go()},rnd(a,z)*1000))};go()};
+  const every=(a,z,f)=>{const go=()=>{setTimeout(()=>{if(isOn())f();go()},rnd(a,z)*1000)};go()};
   const pip=(f0,f1,at,d,v)=>{const t=ac.currentTime+at,o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f1,t+d);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v,t+d*.3);e.gain.linearRampToValueAtTime(0,t+d);chain(o,e,air);o.start(t);o.stop(t+d+.01)};
   every(.55,1.3,()=>{if(night)for(let i=0;i<4;i++)pip(4350,4300,i*.045,.028,.0075)});
   every(7,19,()=>{if(!night){const f=rnd(2500,3600),k=1+Math.random()*4|0;for(let i=0;i<=k;i++)pip(f*rnd(.9,1.2),f*rnd(1.1,1.5),i*.13,.08,.012)}});
