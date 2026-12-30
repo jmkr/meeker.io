@@ -81,7 +81,7 @@ function mount(items, makeDisplay) {
       open.href = entry.url;
       open.textContent = 'Open ' + entry.name;
       canvas.setAttribute('aria-label', entry.name + ' miniature. Use the arrow keys to turn, Enter to interact and Home to reset.');
-      try { stage.show(entry.model); }
+      try { stage.show(entry); }
       catch (error) {
         fallback();
         console.warn('Keeping the project links', error);
@@ -117,6 +117,7 @@ function mount(items, makeDisplay) {
     });
     button.addEventListener('click', () => select(i, true));
   });
+  byId('prev').hidden = byId('next').hidden = items.length < 2;
   byId('prev').onclick = () => select(current - 1);
   byId('next').onclick = () => select(current + 1);
   bench.classList.add('enhanced');

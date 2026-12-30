@@ -4,9 +4,15 @@ Static HTML, CSS and ES modules. Serve the repo root with a local web server. Br
 
 ## Project list
 
-In projects.json put the newest project first. Each entry has a name, an HTTPS url, a short blurb and an optional model. The model keys are fossil, plate, plane, cards and shop. An unknown or omitted key gets a carved Jet. The links open directly and still work without WebGL.
+Add an entry at the top of projects.json and push the branch to preview it.
 
-Update the spare links and the two description tags in index.html when adding or removing work. Those keep navigation and social previews usable without JavaScript.
+```json
+{ "name": "Field Notes", "url": "https://example.org/notes", "blurb": "Sketches from the road." }
+```
+
+The name and HTTPS URL are required. Keep the optional blurb short. Vercel runs node prepare.mjs to refresh the spare links and social descriptions from the same file. There are no packages to install.
+
+Without a model, Jet holds a sign with the first letters of the first two words. It also handles an unrecognized model key. To reuse a miniature, add a model field with fossil, plate, plane, cards or shop. For a custom one, register a function in the builders object in miniatures.js and use its key in projects.json. The function receives a Three group and returns an animation callback. The display handles dragging, keyboard controls and reduced motion.
 
 ## Workshop
 
@@ -16,7 +22,7 @@ Update the spare links and the two description tags in index.html when adding or
 - air.js draws dust, fireflies, the pull cord and Jet.
 - sound.js makes the sound effects.
 - work.js connects the archive and project links to the miniature controls.
-- miniatures.js builds the five objects on demand. It uses the same trimmed three.min.js as the workshop.
+- miniatures.js builds the objects on demand. It uses the same trimmed three.min.js as the workshop.
 - The full-workshop branch preserves an earlier experiment.
 
 ## Checks

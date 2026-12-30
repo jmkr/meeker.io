@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node prepare.mjs",
   "headers": [
     {
       "source": "/(.*)\\.(woff2|webp|jpg|ico)",

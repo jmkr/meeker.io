@@ -307,6 +307,56 @@ function shop(p) {
 }
 
 const builders = {fossil,plate,plane,cards,shop};
+// A new project needs no model code. Jet peeks over a little sign.
+function keepsake(p) {
+  plinth(p, pine);
+  const pup = jet(p, 0, 1.53, -.15, 1.13);
+  block(p, walnut, 0, .61, .39, 1.86, 1.15, .34, .07);
+  const plaque = enamel(p, 0, .61, .57, 1.72, 1.01, () => {});
+  for (const side of [-1,1]) {
+    oval(p, cream, side*.62, 1.18, .41, .185, .11, .18);
+    oval(p, gold, side*.75, .61, .59, .04, .04, .023);
+  }
+  const texture = plaque.material.emissiveMap;
+  const {width:w, height:h} = texture.image;
+  const ctx = texture.image.getContext('2d');
+  function stamp(name) {
+    const words = name.match(/[\p{L}\p{N}]+/gu) || [];
+    const letters = words.slice(0,2).map(word => Array.from(word)[0]).join('').toUpperCase();
+    ctx.fillStyle = '#542919';
+    ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle = '#c38a50';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(14,14,w-28,h-28);
+    ctx.font = 'italic 286px Fell, Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffe2ae';
+    ctx.fillText(letters || 'JM',w/2,h*.55,w*.72);
+    texture.needsUpdate = true;
+  }
+  return {stamp,animate(t) {
+    pup.rotation.z = .08 - .39*t;
+    pup.position.y = 1.53 + .18*t;
+  }};
+}
+
+// Reuse one sign texture across all entries without a bespoke model.
+function catalogue(scene) {
+  const models = new Map();
+  return ({model,name}) => {
+    const id = typeof model === 'string' && Object.hasOwn(builders,model) ? model : null;
+    if (!models.has(id)) {
+      const mesh = group(scene);
+      const motion = id ? {animate:builders[id](mesh)} : keepsake(mesh);
+      models.set(id,{mesh,...motion});
+    }
+    const item = models.get(id);
+    item.stamp?.(name);
+    return item;
+  };
+}
+
 export function makeDisplay(canvas,reduced,fallback) {
   const render = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   render.shadowMap.enabled=true;
@@ -330,7 +380,7 @@ export function makeDisplay(canvas,reduced,fallback) {
     fragmentShader:'varying vec2 coord; void main(){gl_FragColor=vec4(0.,0.,0.,.86*(1.-smoothstep(.2,.49,length(coord-.5))));}'
   }));
   floor.rotation.x=-pi/2;floor.position.y=-.405;scene.add(floor);
-  const models=new Map();
+  const getModel=catalogue(scene);
   let current,angle=0,start=0,playing=false,frame=0,visible=true,held;
   const schedule=()=>{if(!frame && current && visible && !document.hidden)frame=requestAnimationFrame(draw);};
   function draw(now) {
@@ -358,16 +408,10 @@ export function makeDisplay(canvas,reduced,fallback) {
     if(reduced.matches){turn(pi/6);return;}
     start=0;playing=true;schedule();
   }
-  function show(id) {
+  function show(entry) {
     if(current)current.mesh.visible=false;
-    if(!models.has(id)){
-      const m=group(scene);
-      const build=Object.hasOwn(builders,id) ? builders[id] : part=>{
-        plinth(part,pine);jet(part,0,1.02,0,1.48);return ()=>{};
-      };
-      models.set(id,{mesh:m,animate:build(m)});
-    }
-    current=models.get(id);current.mesh.visible=true;
+    current=getModel(entry);
+    current.mesh.visible=true;
     held=null;angle=-.12;playing=false;
     schedule();
     if(!reduced.matches)play();

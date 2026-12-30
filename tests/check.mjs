@@ -1,11 +1,20 @@
 // node tests/check.mjs from the repository root. No test packages needed.
+import {fill} from '../prepare.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as T from '../three.min.js';
 
 const read = name => readFileSync(name, 'utf8');
 const projects = JSON.parse(read('projects.json'));
-const html = read('index.html');
+const html = fill(read('index.html'),projects);
+const sixth = {name:'Field Notes',url:'https://example.org/notes'};
+const extra = fill(html,[sixth,...projects]);
+assert.ok(extra.includes('href="https://example.org/notes">Field Notes</a>'));
+assert.equal(extra.match(/content="Field Notes,/g).length,2);
+assert.equal(fill(extra,projects),html);
+assert.ok(fill(html,[{...sixth,name:'A & B <studio>'}]).includes('A &amp; B &lt;studio&gt;'));
+assert.throws(()=>fill(html,[{...sixth,url:'http://example.org'}]));
+assert.ok(!read('work.css').includes('↗'));
 for(const p of projects) {
   assert.ok(p.url.startsWith('https://') && html.includes('href="'+p.url+'"'),p.name);
 }
@@ -13,10 +22,26 @@ assert.ok(!read('vercel.json').includes('/resume'));
 
 const models=read('miniatures.js');
 for(const [,symbol] of models.matchAll(/\bT\.(\w+)/g))assert.ok(symbol in T,symbol);
-const drawing = {createElement:()=>({getContext:()=>new Proxy({}, {get:()=>()=>{}})})};
+const labels = [];
+const drawing = {createElement:()=>({getContext:()=>new Proxy({}, {
+  get:(_,key)=>key==='fillText' ? label=>labels.push(label) : ()=>{}
+})})};
 // Exercise the actual geometry constructors, with only 2D label painting stubbed.
 const code = models.replace(/^import .*;$/m,'').split('export function makeDisplay')[0];
-const builders = Function('T','document',code+';return builders;')(T,drawing);
+const {builders,catalogue} = Function('T','document',code+';return {builders,catalogue};')(T,drawing);
+const getModel=catalogue(new T.Scene());
+const stand=getModel(sixth);
+stand.animate(0,0);
+const initial=stand.mesh.children.map(o=>o.position.y);
+stand.animate(1,.5);
+assert.ok(stand.mesh.children.some((o,i)=>o.position.y!==initial[i]));
+assert.equal(labels.at(-1),'FN');
+assert.equal(getModel({name:'New one',model:'missing'}),stand);
+assert.equal(labels.at(-1),'NO');
+assert.notEqual(getModel({name:'One',model:'fossil'}),stand);
+assert.equal(getModel(sixth),stand);
+assert.equal(labels.at(-1),'FN');
+console.log('Sixth project, initials, animation and HTML fallback checked');
 for (const [name, build] of Object.entries(builders)) {
   const root = new T.Group();
   const animate = build(root);
