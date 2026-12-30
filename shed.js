@@ -1,3 +1,4 @@
+import {quality, traceSize, patina} from './quality.js';
 import * as T from './three.min.js';
 import {LIB,ENV,TRACE,dress,woodSrc} from './glsl.js';
 import * as sound from './sound.js';
@@ -18,7 +19,8 @@ beam.style.setProperty('--l',shaft);sound.setNight(night);
 const R=new T.WebGLRenderer({canvas:cv,antialias:false,alpha:true,powerPreference:'high-performance'});
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.18;
 let traceOK=R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_color_buffer_half_float');
-const FLOAT=R.extensions.has('EXT_color_buffer_float')&&R.extensions.has('OES_texture_float_linear')?T.FloatType:T.HalfFloatType;
+// Two half-float accumulation buffers bound memory on high-DPI screens.
+const FLOAT=T.HalfFloatType;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.1,100),G=new T.Group();S.add(G);
 const J=1.4,K=.12,U=.11,FOOT=2.15,B=.022;
 
@@ -32,8 +34,10 @@ const TIMBER=[
   [58.8,[[-1.45,.3,.12],[.45,.7,.09]],52.4,[[-1.2,.6,.14],[-2.7,1.0,.18]]],
   [71.2,[[-.7,.85,.1],[1.0,.3,.08]],66.5,[[-1.75,1.05,.16],[.5,.6,.12]]],
 ][new Date().getDay()];
+// The newer foot acquires a deeper honey tone over the next decade.
+const honey=new T.Color('#ecc898').lerp(new T.Color('#cc965d'),.42*patina(new Date().getFullYear()));
 const W=[
-  {a:'#ecc898',b:'#a5682f',s:TIMBER[0],k:TIMBER[1],f:8,age:0,dir:1},
+  {a:honey,b:'#a5682f',s:TIMBER[0],k:TIMBER[1],f:8,age:0,dir:1},
   {a:'#8d6850',b:'#2a190f',s:TIMBER[2],k:TIMBER[3],f:9,age:1,dir:-1},
   {a:'#ad5a32',b:'#4a1e0e',s:5.7,k:[[9,0,.1],[9,0,.1]],f:12,age:0,dir:0}];
 
@@ -82,7 +86,7 @@ const boom=new T.DirectionalLight('#fff',0);boom.position.set(3,4,-2);S.add(key,
 // ── Picture: the live 3D and the ray tracer meet here ─────────
 const flat=new T.PlaneGeometry(2,2),eye=new T.OrthographicCamera(-1,1,1,-1,0,1),VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const rt=(type,o={})=>new T.WebGLRenderTarget(4,4,{type,format:T.RGBAFormat,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter,...o});
-const live=rt(T.HalfFloatType,{depthBuffer:true,samples:4});let acA=null,acB=null;
+const live=rt(T.HalfFloatType,{depthBuffer:true,samples:navigator.deviceMemory<=4?0:4});let acA=null,acB=null;
 const mix=new T.ShaderMaterial({uniforms:{tA:{value:live.texture},tB:{value:null},k:{value:0},vig:{value:1}},vertexShader:VS,blending:T.NoBlending,depthTest:false,depthWrite:false,fragmentShader:`
 varying vec2 vUv;uniform sampler2D tA,tB;uniform float k;
 void main(){vec4 a=texture2D(tA,vUv);if(k>0.)a=mix(a,texture2D(tB,vUv),k);float al=clamp(a.a,0.,1.);
@@ -126,9 +130,11 @@ const draw=()=>{pose();if(cur!==was)events();S.updateMatrixWorld();R.setRenderTa
 
 // Limit the multisampled surface on large displays. A slow device moves at a
 // cheaper resolution, never below 1.5, and always comes to rest at full sharpness.
-const sharp=()=>Math.min(devicePixelRatio,2,Math.sqrt(5200000/Math.max(1,cv.clientWidth*cv.clientHeight)));
-const full=()=>Math.min(devicePixelRatio,2,Math.sqrt(2300000/Math.max(1,cv.clientWidth*cv.clientHeight)));const least=()=>Math.min(1.5,full());let dpr=full(),slow=0;
-const sizeTo=q=>{const w=cv.clientWidth,h=cv.clientHeight;R.setPixelRatio(q);R.setSize(w,h,false);live.setSize(Math.round(w*q),Math.round(h*q))};
+const compact=navigator.deviceMemory<=4;
+const budget=()=>quality(cv.clientWidth,cv.clientHeight,devicePixelRatio,compact);
+const sharp=()=>budget().still, full=()=>budget().motion, least=()=>Math.min(1.5,full());
+let dpr=full(),slow=0;
+const sizeTo=q=>{const w=cv.clientWidth,h=cv.clientHeight;R.setPixelRatio(q);R.setSize(w,h,false);live.setSize(cv.width,cv.height)};
 const tick=now=>{
   const dt=last?Math.min(50,now-last):16.7,k=dt/16.7;
   if(last){slow=now-last>27?slow+1:Math.max(0,slow-1);if(slow>6&&dpr>least()){dpr=Math.max(least(),dpr-.25);slow=0;sizeTo(dpr)}}last=now;
@@ -145,7 +151,7 @@ const tick=now=>{
   if(Math.abs(to-cur)<.0005)cur=to;
   const go=cur!==to||vel!==0||lit!==litT||kick!==0||lean!==0||flashK>0||free||homing||zm!==zmT;
   draw();air.wind(vel*900);if(still)air.once();
-  if(go||held!==null)requestAnimationFrame(tick);else{busy=false;last=0;slow=0;if(R.getPixelRatio()<sharp()){sizeTo(sharp());draw()}dpr=Math.min(full(),dpr+.125);settle()}
+  if(go||held!==null)requestAnimationFrame(tick);else{busy=false;last=0;slow=0;const q=sharp();if(onScreen&&R.getPixelRatio()!==q){sizeTo(q);draw()}dpr=Math.min(full(),dpr+.125);settle()}
 };
 const goHome=()=>{free=false;homing=true;fv=0;if(Tq.w<0)Tq.set(-Tq.x,-Tq.y,-Tq.z,-Tq.w);const n=Math.hypot(Tq.y,Tq.w);if(n>1e-4){const y=Tq.y/n,w=Tq.w/n;yaw+=2*Math.atan2(y,w);Tq.multiply(qa.set(0,-y,0,w)).normalize()}};
 const go=()=>{stopTrace();if(!busy){busy=true;if(R.getPixelRatio()!==dpr)sizeTo(dpr);requestAnimationFrame(tick)}};
@@ -172,14 +178,16 @@ const startTrace=async()=>{
   }
   await compilation;
   if(ticket!==generation||busy||!traceOK||!onScreen||document.hidden)return;
-  const q=full();
-  const w=Math.round(cv.clientWidth*q),h=Math.round(cv.clientHeight*q);if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
+  const {width:w,height:h,strips:initial}=traceSize(cv);
+  // Keep what this device already taught us. Only a bigger picture raises it.
+  strips=Math.max(strips,initial);
+  if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
   UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uLift.value=up.position.y;UT.uPz.value=peg.position.z;UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
   UT.uLC.value.set(key.color.r,key.color.g,key.color.b).multiplyScalar(key.intensity);
-  tn=0;strip=0;tOn=true;tLast=0;tSlow=tCount=0;requestAnimationFrame(now=>trace(now,ticket));
+  traceStart=performance.now();tn=0;strip=0;tOn=true;tLast=0;tSlow=tCount=0;requestAnimationFrame(now=>trace(now,ticket));
 };
 // Slower phones trace the picture a strip at a time, so it stays sharp and just takes longer to arrive.
-let strips=2,strip=0;
+let strips=2,strip=0,traceStart=0;
 const trace=(now,ticket)=>{
   if(!tOn||ticket!==generation)return;
   // A single hiccup says nothing about the device, so cap it and judge by the
@@ -200,7 +208,8 @@ const trace=(now,ticket)=>{
   const spp=strips>2?200:SPP;
   if(++strip>=strips){strip=0;[acA,acB]=[acB,acA];tn++;mix.uniforms.tB.value=acA.texture;const k=cl(8,90,tn);show(k*k*(3-2*k));
     if(tn===6)ray.classList.add('tracing');ray.style.setProperty('--p',Math.round(tn/spp*100)+'%')}
-  if(tn<spp)requestAnimationFrame(now=>trace(now,ticket));else{tOn=false;ray.classList.remove('tracing')}
+  // Avoid minutes of continuous work on a throttled GPU.
+  if(tn<spp && now-traceStart<24000)requestAnimationFrame(now=>trace(now,ticket));else{tOn=false;ray.classList.remove('tracing')}
 };
 
 // ── Size and scroll ───────────────────────────────────────────
@@ -282,7 +291,7 @@ cv.addEventListener('webglcontextlost',()=>{stopTrace();root.classList.add('flat
 // build the shaders in the background, so the page never freezes while it loads
 S.updateMatrixWorld();R.setRenderTarget(live);await R.compileAsync(S,cam).catch(()=>{});R.setRenderTarget(null);
 size();new ResizeObserver(()=>{if(stage.clientWidth!==air.w||stage.clientHeight!==air.h)size()}).observe(stage);addEventListener('scroll',read,{passive:true});
-new IntersectionObserver(e=>{onScreen=e.at(-1).isIntersecting;air.show(onScreen);if(!onScreen)stopTrace();else if(!busy)settle()}).observe(stage);
+new IntersectionObserver(e=>{onScreen=e.at(-1).isIntersecting;air.show(onScreen);if(!onScreen)stopTrace();else if(!busy){if(R.getPixelRatio()!==sharp())size();else settle()}}).observe(stage);
 air.run();cv.classList.add('on');root.classList.add('on3d');
 if(!still)setTimeout(()=>{if(held===null&&!touched){vel=.024;go()}},900); // a small turn, so people know it moves
 self.shed={dog:()=>air.dog(),lights,fireworks:show10,spin:v=>{vel=v||.3;go()},open:()=>{tap=0;go()},shut:()=>{tap=1;go()}};

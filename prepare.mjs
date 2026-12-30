@@ -1,24 +1,15 @@
 // Render the project list and social copy in Vercel's checkout.
 // Local development still works by serving the repo as-is.
-import {readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
-function escape(text) {
-  return text.replaceAll('&','&amp;').replaceAll('<','&lt;')
-    .replaceAll('>','&gt;').replaceAll('"','&quot;');
-}
+import {projectList} from './projects.js';
 
 export function fill(html, entries) {
-  if (!Array.isArray(entries) || !entries.length) throw Error('Missing projects');
-  const links = entries.map(({name,url,model}) => {
-    if (typeof name !== 'string' || !name.trim() || !/^https:\/\//.test(url) ||
-        new URL(url).protocol !== 'https:') throw Error('Check the project name and HTTPS URL');
-    const key = typeof model === 'string' ? escape(model) : '';
-    return '<li data-model="'+key+'"><a href="'+escape(url)+'">'+escape(name)+'</a></li>';
-  });
-  const summary = entries.slice(0,5).map(p=>escape(p.name)).join(', ')+'.';
-  return html.replace(/(<ul class="now" id="now">)[\s\S]*?<\/ul>/,
-    (_,start)=>start+'\n'+links.join('\n')+'\n</ul>')
+  const {rows,archive,summary}=projectList(entries, key => existsSync('stills/'+key+'.webp'));
+  return html.replace(/(<ul class="now" id="now" data-built=")[^"]*">[\s\S]*?<\/ul>/,
+      (_,start)=>start+'yes">\n'+rows+'\n</ul>')
+    .replace(/<div id="shelf">[\s\S]*?<\/div>/,()=>'<div id="shelf">'+archive+'</div>')
     .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*"/g,
       (_,start)=>start+summary+'"');
 }
