@@ -46,7 +46,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8%;padding-bottom:85px}
   .bench:not(.enhanced){display:block}
   /* Keep the selected object in reach as the list grows. */
   .bench.enhanced #display{align-self:start;position:sticky;top:max(12px,50svh - min(16.23vw,278px) - 36px)}
-  #model{max-height:max(190px,calc(100svh - 112px))}
+  #model,#still{max-height:max(190px,calc(100svh - 112px))}
   @media(hover:hover){
     .peek svg{opacity:.58;transition:opacity .18s}
     li:hover .peek svg,.peek:focus-visible svg,.peek[aria-pressed=true] svg{opacity:1}
@@ -90,3 +90,10 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8%;padding-bottom:85px}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .pin{height:100svh}
 }
+
+#still{width:100%;height:auto;object-fit:contain}
+#shelf details{margin-top:32px;border-top:1px solid var(--sep);padding-top:18px}
+#shelf summary{cursor:pointer;font-style:italic;color:var(--brass)}
+#shelf ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:16px;text-align:center}
+#shelf img{margin:auto}
+#shelf span{overflow-wrap:anywhere}

@@ -17,6 +17,8 @@ John Meeker’s personal site. The opening scene is a Japanese timber joint you 
 
 Only `name` and an HTTPS `url` are required. The list shows names only. The build renders the list into HTML and uses the first five names for the page and social descriptions. Edit only the JSON for routine additions.
 
+When a project closes, add `"retired": true` to keep its name and miniature under **On the shelf**. You can remove its URL. The shelf appears only when it has an item, and retired projects leave the carousel, link checks and social copy. Nothing moves automatically.
+
 ### Choose a miniature
 
 Leave out `model` and Jet peeks over a wooden sign with the initials of the first two words. The example above gets **FN**. An unknown key uses the same fallback. To reuse an existing model, add a field such as `"model": "plane"`.
@@ -29,7 +31,7 @@ Leave out `model` and Jet peeks over a wooden sign with the initials of the firs
 | `cards` | Ripped card pack | Rip Map |
 | `shop` | Card shop | Great Card Hunt |
 
-For a new design, add a function to `builders` in [miniatures.js](miniatures.js) and use its key in the JSON. The function builds into a Three.js group and returns an animation callback. Its first argument rises from 0 to 1 and back to 0. Its second tracks progress from 0 to 1. The display handles rotation, resizing and reduced motion. Colors are aged toward the timber automatically. Use `jet()` and `paws()` for Jet: tan coat, white blaze, pink inside the ears, pale blue eyes.
+For a new design, put a file in [models](models) and register its exported function in the [catalogue](models/catalogue.js). Use a lowercase key with letters, numbers, underscores or hyphens. Use the same key in the JSON and render a still before release. The function builds into a Three.js group and returns an animation callback. Its first argument rises from 0 to 1 and back to 0. Its second tracks progress from 0 to 1. The display handles rotation, resizing and reduced motion. The [kit](models/kit.js) supplies the paint, shapes and plinth. Use [Jet](models/jet.js) for the tan coat, white blaze, pink inner ears, pale blue eyes and paws.
 
 ## Run locally
 
@@ -51,6 +53,33 @@ Run `node tests/check.mjs` with Node 24. It checks generated HTML, a sample sixt
 - Focus a miniature. Arrow keys turn it, Enter or Space plays it, and Home resets the angle. With reduced motion, play turns it a single step.
 - Disable WebGL and check that the project links still work. Check them with JavaScript disabled on a built preview too.
 
+## Stills and visual checks
+
+Open [still mode](./?still=1#work) on a local server or append `?still=1#work` to a preview. It skips both WebGL scenes. Arrow buttons and project links stay usable. On a built site with JavaScript disabled, the HTML pairs each name with its own illustration. A new project without art gets the JM workshop sign in still mode. The live sign uses its project initials.
+
+The renderer in [tests/stills.cjs](tests/stills.cjs) projects the real models at rest with simplified lighting. The resulting WebP files double as visual references. A normal check compares rendered pixels and never updates the references. Review the diff after intentional artwork changes. Run the following in a disposable checkout or keep `node_modules` out of commits.
+
+```sh
+npm install --no-save --no-package-lock --ignore-scripts @napi-rs/canvas@0.1.100
+node tests/stills.cjs
+# Only after an intentional model change
+node tests/stills.cjs --write
+```
+
+The live page and Vercel build use no npm packages. The visual check covers resting geometry and paint, not live shaders or gesture timing. Also test focus, night lighting, and the transition from motion to stillness on a high-density display.
+
+Run `node tests/links.mjs` to check active project URLs. It retries HEAD failures with GET. A failed check calls for inspection, never automatic removal.
+
+[Workshop checks](.github/workflows/workshop.yml) runs the model and visual checks on pull requests and pushes to main. On the first of each month or a manual run it also checks public project destinations. The schedule runs from the default branch once merged, subject to GitHub Actions being enabled.
+
+## Design notes
+
+- Keep Fell type, a near-black background, the pencil underline and muted brass controls. Keep project rows to names only.
+- Build one object per project, in warm light from the left. Keep the camera and shared plinth consistent. Check the full range of movement for intersections.
+- The repaired timber takes on a little honey color and Jet’s muzzle lightens slightly between 2026 and 2036. [quality.js](quality.js) clamps both effects. They use the calendar with no saved visitor data.
+- Keep rendering optional. [miniatures.js](miniatures.js) separates the GPU setup from the controls and models. A future WebGPU implementation would still need ports of the grain, lighting and workshop shaders. Keep the fallback path independent.
+- Cap resolution while moving and use the actual resting canvas dimensions for both accumulation buffers. Limit idle work to 24 seconds per pass.
+
 ## Deploy
 
 Push a feature branch for a Vercel preview on `meeker.io-static`. Review it before merging. Updates to `main` publish to [meeker.io](https://meeker.io). Tests and documentation stay out of the deployment.
@@ -59,4 +88,4 @@ Push a feature branch for a Vercel preview on `meeker.io-static`. Review it befo
 
 - [index.html](index.html) and [work.css](work.css) define the page, fallback picture and responsive layout.
 - [shed.js](shed.js), [glsl.js](glsl.js), [air.js](air.js) and [sound.js](sound.js) run the workshop, materials, atmosphere and sound.
-- [work.js](work.js) connects project links, preview controls and archived apps. The workshop and miniatures share the bundled `three.min.js`.
+- [work.js](work.js) connects project links, preview controls and archived apps. [projects.js](projects.js) builds the active list and shelf. The workshop and miniatures share the bundled `three.min.js`.

@@ -69,12 +69,13 @@ h1{position:absolute;left:0;bottom:26px;padding:0 24px;font-size:clamp(50px,14.4
   </figcaption>
 </figure>
 <!-- The list below is filled from projects.json, newest first. What is written here is only a spare, for when that can't load. -->
-<ul class="now" id="now">
+<ul class="now" id="now" data-built="no">
 <li><a href="https://jetrassic.meeker.io">Jetrassic</a></li><li><a href="https://fetch50.meeker.io">Fetch 50</a></li>
 <li><a href="https://jetlag.meeker.io">Jet Lag</a></li>
 <li><a href="https://rippedmap.com">Rip Map</a></li>
 <li><a href="https://cardhunt.meeker.io">Great Card Hunt</a></li></ul>
 </div>
+<div id="shelf"></div>
 </section>
 <footer>
 <div><h2 class="q gap">Before</h2><p class="was">Cloud security at Atlassian. Before that, mobile at PayPal, Honey, Vidme and KPCC.</p>
@@ -90,9 +91,9 @@ h1{position:absolute;left:0;bottom:26px;padding:0 24px;font-size:clamp(50px,14.4
 </ul></div>
 <div><h2 class="q gap">Hello</h2><p class="con"><a href="mailto:john@meeker.io">john@meeker.io</a><br><a href="https://github.com/jmkr">GitHub</a>, <a href="https://linkedin.com/in/johnkmeeker">LinkedIn</a>, <a href="https://twitter.com/meekr5">Twitter</a></p></div>
 </footer></main>
-<noscript><style>.pin{height:100svh}#c,#s,#pull,#finger{display:none}</style></noscript>
+<noscript><style>.pin{height:100svh}#c,#s,#pull,#finger{display:none}.now li{display:flex;align-items:center;justify-content:space-between;gap:6px}.now img{width:clamp(78px,23vw,132px);height:auto}</style></noscript>
 <script type="module">
-const saveData = navigator.connection?.saveData;
+const saveData = navigator.connection?.saveData || new URLSearchParams(location.search).get('still') === '1';
 const workshop = saveData ? Promise.resolve(null) : import('./shed.js').catch(e => {
   console.warn('Workshop unavailable', e);
   return null;

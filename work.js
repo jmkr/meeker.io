@@ -28,27 +28,16 @@ function archive() {
 
 async function projects() {
   const list = byId('now');
-  // The deployed HTML already contains the full list. Keep its links and focus
-  // intact. A local server can still serve an unbuilt checkout directly.
-  if (list.firstElementChild?.hasAttribute('data-model')) {
-    return Array.from(list.children, row => {
-      const link = row.querySelector('a');
-      return {row, link, name:link.textContent, url:link.href, model:row.dataset.model};
-    });
+  if(list.dataset.built!=='yes'){
+    const {projectList}=await import('./projects.js');
+    const {rows,archive}=projectList(await fetch('projects.json').then(r=>r.json()));
+    list.innerHTML=rows;
+    byId('shelf').innerHTML=archive;
   }
-  const stored = await fetch('projects.json').then(r => r.json());
-  const items = [];
-  for (const entry of stored) {
-    if (!entry?.name || !/^https:\/\//.test(entry.url)) continue;
-    const row = document.createElement('li');
-    const link = document.createElement('a');
-    link.href = entry.url;
-    link.textContent = entry.name;
-    row.append(link);
-    items.push({ ...entry, row, link });
-  }
-  if (items.length) list.replaceChildren(...items.map(item => item.row));
-  return items;
+  return Array.from(list.children,row=>{
+    const link=row.querySelector('a');
+    return {row,link,name:link.textContent,url:link.href,model:row.dataset.model};
+  });
 }
 
 function mount(items, makeDisplay) {
@@ -57,15 +46,31 @@ function mount(items, makeDisplay) {
   const canvas = byId('model');
   const open = byId('open');
   let current = -1, hoverTimer;
+  let stage, still;
   function fallback() {
-    figure.hidden = true;
-    bench.classList.remove('enhanced');
-    for (const item of items) {
-      item.button?.remove();
-      item.row.classList.remove('active');
-    }
+    if(still)return;
+    canvas.hidden=true;
+    byId('turn-help').hidden=true;
+    still=new Image(660,500);
+    still.id='still';
+    still.alt='';
+    still.onerror=()=>{
+      if(!still.src.endsWith('/sign.webp'))still.src='stills/sign.webp';
+    };
+    canvas.after(still);
+    stage={
+      show({model}) {
+        const key=/^[a-z0-9_-]+$/.test(model)?model:'sign';
+        still.src='stills/'+key+'.webp';
+      },
+      play(){},resize(){}
+    };
+    if(current>=0)stage.show(items[current]);
   }
-  const stage = makeDisplay(canvas, reduced, fallback);
+  try {
+    if(makeDisplay)stage=makeDisplay(canvas,reduced,fallback);
+  } catch(error) {console.warn('Using stills',error);}
+  if(!stage)fallback();
   function instructions() {
     byId('turn-help').textContent = reduced.matches ? 'Drag or tap to turn' : 'Drag to turn · Tap to play';
   }
@@ -132,20 +137,19 @@ function mount(items, makeDisplay) {
 export async function init(workshop, saveData) {
   archive();
   const items = await projects();
-  if (saveData || !items.length || !('IntersectionObserver' in window)) return;
+  if (!items.length) {
+    byId('now-title').hidden=true;
+    return;
+  }
+  if(saveData || !('IntersectionObserver' in window)) return mount(items);
   const observer = new IntersectionObserver(async ([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
-    if (!await workshop) return;
+    let display;
     try {
-      const {makeDisplay} = await import('./miniatures.js');
-      mount(items, makeDisplay);
-    } catch (error) {
-      byId('display').hidden = true;
-      document.querySelector('.bench').classList.remove('enhanced');
-      document.querySelectorAll('.peek').forEach(b => b.remove());
-      console.warn('Keeping the project links', error);
-    }
+      if(await workshop)display=(await import('./miniatures.js')).makeDisplay;
+    } catch(error){console.warn('Using stills',error);}
+    mount(items,display);
   }, {rootMargin:'80% 0px'});
   observer.observe(byId('work'));
 }

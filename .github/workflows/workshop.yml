@@ -1,0 +1,29 @@
+name: Workshop checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '27 15 1 * *'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tests/check.mjs
+      - name: Check public project links
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node tests/links.mjs
+      - name: Compare miniature renders with checked-in stills
+        run: |
+          npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund @napi-rs/canvas@0.1.100
+          node tests/stills.cjs
