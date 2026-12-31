@@ -62,6 +62,12 @@ float seam(vec3 p){
   return min(seg(q,vec2(jJ-jU,.5),vec2(jJ-jU,jZ)),min(seg(q,vec2(jJ-jU,jZ),vec2(jJ,jZ)),seg(q,vec2(jJ,jZ),vec2(jJ,0.))));
 }
 // how far to the nearest corner, so the live timber can catch light along its edges
+// light struggles to reach the inside corners of the cuts
+float nook(vec3 p){
+  if(abs(p.z)>.499||abs(p.y)>.499)return 1.;
+  float d=min(length(p.xy-vec2(jK,-jK)),min(length(p.xy+vec2(jJ,jF)),length(p.xy+vec2(jJ,jY))));
+  return 1.-.5*exp(-d*9.);
+}
 float arris(vec3 p){return min(seam(p),abs(p.z)>.499?.5-abs(p.y):.5-abs(p.z));}
 Mt skin(vec3 p,vec4 w,Wd W){
   Mt m;vec3 c=mix(W.a,W.b,w.x);
@@ -87,6 +93,7 @@ vec4 mark(vec3 p,Wd W){
 
 Mt look(vec3 p,Wd W){
   Mt m=skin(p,wd(p,W),W);
+  if(W.age<.5&&W.dir>.5)m.c*=mix(vec3(.55,.5,.46),vec3(1.),smoothstep(0.,.16,p.x+FOOT-.035*ns(p*9.)));
   vec4 k=mark(p,W);
   if(k.a>0.){m.c=mix(m.c,k.rgb,k.a*.92);m.m*=1.-k.a;m.r=mix(m.r,1.,k.a);m.e+=vec3(.35,1.,.62)*k.a*.5*(1.-uLit);}
   else if(k.a<0.)m.e+=vec3(.3,1.,.6)*-k.a*.85*(1.-uLit);
@@ -141,11 +148,13 @@ export const dress=(m,name,surf,uniforms)=>{
     s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
     const at=(k,v)=>{s.fragmentShader=s.fragmentShader.replace(`#include <${k}>`,`#include <${k}>\n${v}`)};
     s.fragmentShader=`varying vec3 vP;\n${LIB}\n`+s.fragmentShader;
-    at('color_fragment',`Mt mt=${surf};${/^wood[01]/.test(name)?'{float e=clamp(arris(vP)/.026,0.,1.);mt.h-=.011*(1.-e)*(1.-e);mt.c*=1.-.58*uShut*(1.-smoothstep(.002,.009,seam(vP)));}':''}diffuseColor.rgb=mt.c;${name==='floor'?'diffuseColor.a=floorFade(vec2(vP.x,-vP.y));':''}`);
+    at('color_fragment',`Mt mt=${surf};${/^wood[01]/.test(name)?'mt.c*=(1.-.58*uShut*(1.-smoothstep(.002,.009,seam(vP))))*nook(vP);':''}diffuseColor.rgb=mt.c;${name==='floor'?'diffuseColor.a=floorFade(vec2(vP.x,-vP.y));':''}`);
     at('roughnessmap_fragment','roughnessFactor=mt.r;');
     at('metalnessmap_fragment','metalnessFactor=mt.m;');
     at('normal_fragment_maps',`{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
-      float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(mt.h)*r1+dFdy(mt.h)*r2));}`);
+      float dt=dot(sx,r1);${/^wood[01]/.test(name)?`float e=arris(vP);vec3 ge=(dFdx(e)*r1+dFdy(e)*r2)*sign(dt)/max(abs(dt),1e-9);`:''}
+      normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(mt.h)*r1+dFdy(mt.h)*r2));
+      ${/^wood[01]/.test(name)?`float px=length(fwidth(vP)),k=(1.-clamp(e/.026,0.,1.))*smoothstep(.25*px,1.1*px,e);normal=normalize(normal-ge/max(1.,length(ge))*k*.8);`:''}}`);
     at('emissivemap_fragment','totalEmissiveRadiance+=mt.e;');
     at('lights_physical_fragment','#ifdef USE_CLEARCOAT\nmaterial.clearcoat=mt.k;material.clearcoatRoughness=.09;\n#endif');
   };
@@ -158,7 +167,7 @@ precision highp float;precision highp int;
 ${LIB}${ENV}
 varying vec2 vUv;
 uniform sampler2D uPrev,uGobo;uniform mat4 uPI,uCW,uLM;
-uniform vec3 uLP,uLD,uLC,uMT;uniform mat3 uMR;uniform vec3 uUp;uniform float uFd,uPz,uN,uCosO,uCosI,uEI;uniform vec2 uRes;
+uniform vec3 uLP,uLD,uLC,uMT;uniform mat3 uMR;uniform vec3 uUp,uPg;uniform float uFd,uN,uCosO,uCosI,uEI;uniform vec2 uRes;
 const float PI=3.14159265,FY=-FOOT-.62;const vec3 CS=vec3(0.,-FOOT-.29,0.),SR=vec3(1.28,.42,1.16);
 uint sd;int dm=0;
 float pc(){sd=sd*747796405u+2891336453u;uint w=((sd>>((sd>>28u)+4u))^sd)*277803737u;return min(float((w>>22u)^w)/4294967296.,.99999);}
@@ -211,7 +220,7 @@ int hit(vec3 o,vec3 d,out float t,out vec3 n){
   t=1e3;int id=0;vec3 m=vec3(0),oo=toP(o),dd=d*uMR;n=m;
   if(post(loL(oo),loL(dd),FOOT,t,m)){id=1;n=uMR*loW(m);}
   if(post(upL(oo-uUp),upL(dd),TOP,t,m)){id=2;n=uMR*upW(m);}
-  if(wedge(oo-vec3(0,0,uPz),dd,t,m)){id=3;n=uMR*m;}
+  if(wedge(oo-uPg,dd,t,m)){id=3;n=uMR*m;}
   {vec3 c=(o-CS)/SR,e=d/SR;float A=dot(e,e),B=dot(c,e),C=dot(c,c)-1.,D=B*B-A*C;if(D>0.){D=sqrt(D);
     float a=(-B-D)/A,b=(-B+D)/A;float oy=o.y-CS.y;
     if(a>1e-3&&a<t&&oy+d.y*a<.3){t=a;id=4;n=normalize((o+d*a-CS)/(SR*SR));}
@@ -221,7 +230,7 @@ int hit(vec3 o,vec3 d,out float t,out vec3 n){
 }
 const Wd W0=${w0};const Wd W1=${w1};const Wd W2=${w2};
 Mt matAt(int id,vec3 p){
-  if(id<4){vec3 l=toP(p);if(id==1)return look(loL(l),W0);if(id==2)return look(upL(l-uUp),W1);return look(vec3(l.z-uPz,l.y,-l.x),W2);}
+  if(id<4){vec3 l=toP(p);if(id==1)return look(loL(l),W0);if(id==2)return look(upL(l-uUp),W1);l-=uPg;return look(vec3(l.z,l.y,-l.x),W2);}
   if(id==4)return stoneM(p-CS);
   return floorM(p.xz);
 }

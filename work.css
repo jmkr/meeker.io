@@ -42,7 +42,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8%;padding-bottom:85px}
 .apps button:is(:hover,:focus-visible,[aria-pressed=true]) img{filter:none;transform:translateY(-3px)}
 #archive{min-height:1.65em;font-size:18px;color:var(--brass);font-style:italic;margin-top:10px}
 @media(min-width:800px){
-  .beam{left:15%}h1{padding-left:8vw}.shot img,#finger{left:62%}
+  .beam{left:15%}h1{padding-left:8vw}.shot img,#finger{left:62%}.shot img{-webkit-mask:linear-gradient(90deg,#0000,#000 24%,#000 78%,#0000);mask:linear-gradient(90deg,#0000,#000 24%,#000 78%,#0000)}
   .bench:not(.enhanced){display:block}
   /* Keep the selected object in reach as the list grows. */
   .bench.enhanced #display{align-self:start;position:sticky;top:max(12px,50svh - min(16.23vw,278px) - 36px)}

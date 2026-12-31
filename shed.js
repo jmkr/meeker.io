@@ -106,7 +106,7 @@ float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
 gl_FragColor=vec4(clamp(gl_FragColor.rgb+g/200.,0.,1.)*al,al);}`});
 const quad=m=>{const s=new T.Scene();s.add(new T.Mesh(flat,m));return s},mixS=quad(mix);
 let tr=null,trS=null;
-const UT={uPrev:{value:null},uGobo:{value:gobo},uPI:{value:cam.projectionMatrixInverse},uCW:{value:cam.matrixWorld},uLM:{value:key.shadow.matrix},uLP:{value:key.position},uLD:{value:new T.Vector3()},uLC:{value:new T.Vector3()},uMR:{value:new T.Matrix3()},uMT:{value:new T.Vector3()},uFd:{value:14.3},uUp:{value:new T.Vector3()},uPz:{value:0},uN:{value:0},uCosO:{value:Math.cos(.36)},uCosI:{value:Math.cos(.36*.45)},uEI:{value:1},uRes:{value:new T.Vector2()}};
+const UT={uPrev:{value:null},uGobo:{value:gobo},uPI:{value:cam.projectionMatrixInverse},uCW:{value:cam.matrixWorld},uLM:{value:key.shadow.matrix},uLP:{value:key.position},uLD:{value:new T.Vector3()},uLC:{value:new T.Vector3()},uMR:{value:new T.Matrix3()},uMT:{value:new T.Vector3()},uFd:{value:14.3},uUp:{value:new T.Vector3()},uPg:{value:new T.Vector3()},uN:{value:0},uCosO:{value:Math.cos(.36)},uCosI:{value:Math.cos(.36*.45)},uEI:{value:1},uRes:{value:new T.Vector2()}};
 const show=k=>{mix.uniforms.k.value=k;R.setRenderTarget(null);R.render(mixS,eye)};
 
 // ── State ─────────────────────────────────────────────────────
@@ -120,9 +120,9 @@ const over=v=>was<v&&cur>=v;
 
 const pose=()=>{
   // Hooked halves can't pull straight apart. They meet from the side, slide home, then the wedge locks them.
-  const a=ease(cl(0,.5,cur)),b=ease(cl(.66,1,cur)),apart=.8*(1-a),clear=cl(.34,.8,apart);
-  up.position.x=-apart;up.position.y=(.2+.5*clear*clear*(3-2*clear))*(1-ease(cl(.48,.72,cur)))+Math.max(0,kick)*.05*(cur<.5?1:0);peg.position.z=(1-b)*2.05+.06;
-  Q.copy(Tq).multiply(qa.setFromAxisAngle(YA,.78-.12*ease(cur)+yaw));if(lean)Q.premultiply(qa.setFromAxisAngle(ZA,lean));
+  const a=ease(cl(0,.5,cur)),b=ease(cl(.72,1,cur)),apart=.8*(1-a),clear=cl(.34,.8,apart);
+  up.position.x=-apart;up.position.y=(.2+.5*clear*clear*(3-2*clear))*(1-ease(cl(.48,.72,cur)))+Math.max(0,kick)*.05*(cur<.5?1:0);peg.position.set(.6*(1-ease(cl(.58,.75,cur))),0,(1-b)*1.24+.06);
+  Q.copy(Tq).multiply(qa.setFromAxisAngle(YA,.34+.18*ease(cur)+yaw));if(lean)Q.premultiply(qa.setFromAxisAngle(ZA,lean));
   G.quaternion.copy(Q);G.position.copy(PL).sub(v3.copy(PL).applyQuaternion(Q));G.position.y+=.85*fl;
   const D=15*(1+fl*(wide()?.3:.5))*zm,near=(1-zm)*1.25;look.set(zc.x*near-(wide()?0:.13*(1-a)),-.05+kick*.05+fl*.95+(zc.y+.05)*near,0);
   cam.position.set(look.x,look.y+(2.15+pitch*7)/15*D+kick*-.03,D);cam.lookAt(look);
@@ -132,6 +132,7 @@ const pose=()=>{
   U1.uLit.value=lit;U1.uShut.value=1-cl(0,.12,apart+up.position.y);
 };
 const events=()=>{
+  if(over(.42))sound.tok(.72); // the cheeks meet
   if(over(.7)){air.puff([toScreen(0,1.3,.5),toScreen(0,-1.3,.5),toScreen(0,0,.5)],38);kv=1;sound.thunk();buzz(18);}
   if(over(.82))sound.tok(.9);if(over(.92))sound.tok(1);if(over(.985)){air.puff([toScreen(0,0,.7)],14);sound.tok(1.12);kv=.45;buzz(9)}
   was=cur;
@@ -192,7 +193,7 @@ const startTrace=async()=>{
   // Keep what this device already taught us. Only a bigger picture raises it.
   strips=Math.max(strips,initial);
   if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
-  UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uUp.value.copy(up.position);UT.uPz.value=peg.position.z;UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
+  UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uUp.value.copy(up.position);UT.uPg.value.copy(peg.position);UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
   UT.uLC.value.set(key.color.r,key.color.g,key.color.b).multiplyScalar(key.intensity);
   traceStart=performance.now();tn=0;strip=0;tOn=true;tLast=0;tSlow=tCount=0;requestAnimationFrame(now=>trace(now,ticket));
 };
@@ -303,5 +304,6 @@ S.updateMatrixWorld();R.setRenderTarget(live);await R.compileAsync(S,cam).catch(
 size();new ResizeObserver(()=>{if(stage.clientWidth!==air.w||stage.clientHeight!==air.h)size()}).observe(stage);addEventListener('scroll',read,{passive:true});
 new IntersectionObserver(e=>{onScreen=e.at(-1).isIntersecting;air.show(onScreen);if(!onScreen)stopTrace();else if(!busy){if(R.getPixelRatio()!==sharp())size();else settle()}}).observe(stage);
 air.run();cv.classList.add('on');root.classList.add('on3d');
-if(!still)setTimeout(()=>{if(held===null&&!touched){vel=-.018;go()}},900); // a small turn, so people know it moves
+// a small sway and back, so people know it moves
+if(!still)[[900,-.0085],[1750,.0085]].forEach(([t,v])=>setTimeout(()=>{if(held===null&&!touched&&want===0){vel=v;go()}},t));
 self.shed={dog:()=>air.dog(),lights,fireworks:show10,spin:v=>{vel=v||.3;go()},open:()=>{tap=0;go()},shut:()=>{tap=1;go()}};
