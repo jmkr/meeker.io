@@ -45,7 +45,7 @@ No package installation is required. An unbuilt checkout reads `projects.json` i
 
 ## Check a preview
 
-Run `node tests/check.mjs` with Node 24. It checks generated HTML, a sample sixth project, animation geometry, Three.js exports, repeated pinch gestures and the `/resume` redirect. Text drawing is simulated. Check final rendering in a browser.
+Run `node tests/check.mjs` with Node 24. It checks generated HTML, that the live and ray traced joints match, a sample sixth project, animation geometry, Three.js exports, repeated pinch gestures and the `/resume` redirect. Text drawing is simulated. Check final rendering in a browser.
 
 - Open [the local layout checks](http://localhost:8000/tests/layout.html) for compact, portrait and landscape views.
 - Drag the timber, tap to separate it, pinch twice and pull the light cord.
@@ -79,6 +79,7 @@ Run `node tests/links.mjs` to check every project that has a URL. It retries HEA
 - Keep Fell type, a near-black background, the pencil underline and muted brass controls. Keep project rows to names only.
 - Build one object per project, in warm light from the left. Keep the camera and shared plinth consistent. Check the full range of movement for intersections.
 - The repaired timber takes on a little honey color and Jet’s muzzle lightens slightly between 2026 and 2036. [quality.js](quality.js) clamps both effects. They use the calendar with no saved visitor data. Set `jetAges` to `false` there to keep Jet young.
+- After changing the joint or its opening pose, render [joint.webp](joint.webp) and [share.jpg](share.jpg) again. `joint.webp` is the picture shown before the 3D loads and has to line up with its first frame. `share.jpg` is the link preview. Raise its `?v=` number in `index.html` so phones fetch the new one.
 - Keep rendering optional. [miniatures.js](miniatures.js) separates the GPU setup from the controls and models. A future WebGPU implementation would still need ports of the grain, lighting and workshop shaders. Keep the fallback path independent.
 - Cap resolution while moving and use the actual resting canvas dimensions for both accumulation buffers. Limit idle work to 24 seconds per pass.
 
@@ -86,10 +87,10 @@ Run `node tests/links.mjs` to check every project that has a URL. It retries HEA
 
 Push a feature branch for a Vercel preview on `meeker.io-static`. Review it before merging. Updates to `main` publish to [meeker.io](https://meeker.io). Tests and documentation stay out of the deployment.
 
+[robots.txt](robots.txt) turns away AI training crawlers and leaves search engines and link previews alone. Well-behaved bots follow it. It only covers `meeker.io`, not the project subdomains.
+
 ## Source files
 
 - [index.html](index.html) and [work.css](work.css) define the page, fallback picture and responsive layout.
 - [shed.js](shed.js), [glsl.js](glsl.js), [air.js](air.js) and [sound.js](sound.js) run the workshop, materials, atmosphere and sound.
 - [work.js](work.js) connects project links, preview controls and archived apps. [projects.js](projects.js) builds the active list and shelf. The workshop and miniatures share the bundled `three.min.js`.
-
-[robots.txt](robots.txt) turns away AI training crawlers and leaves search engines and link previews alone. Well-behaved bots follow it. It only covers `meeker.io`, not the project subdomains.
