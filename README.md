@@ -91,3 +91,5 @@ Push a feature branch for a Vercel preview on `meeker.io-static`. Review it befo
 - [index.html](index.html) and [work.css](work.css) define the page, fallback picture and responsive layout.
 - [shed.js](shed.js), [glsl.js](glsl.js), [air.js](air.js) and [sound.js](sound.js) run the workshop, materials, atmosphere and sound.
 - [work.js](work.js) connects project links, preview controls and archived apps. [projects.js](projects.js) builds the active list and shelf. The workshop and miniatures share the bundled `three.min.js`.
+
+[robots.txt](robots.txt) turns away AI training crawlers and leaves search engines and link previews alone. Well-behaved bots follow it. It only covers `meeker.io`, not the project subdomains.
