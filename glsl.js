@@ -14,9 +14,12 @@ uniform highp sampler3D uNz;
 float nt(vec3 x){vec3 i=floor(x),f=fract(x);return texture(uNz,(i+f*f*(3.-2.*f)+.5)/128.).r;}
 struct Wd{vec3 a,b,k0,k1;float s,f,age,dir;};
 struct Mt{vec3 c,e;float r,m,k,h;}; // colour, glow, roughness, metal, lacquer coat, height
-uniform float uLit;
+uniform float uLit,uShut;
 uniform sampler2D uMark;
-const float jJ=1.4,jK=.12,jU=.11,FOOT=2.15,TOP=3.6;
+// Kanawa tsugi, in each half's own space: x runs up the post, y across it, z through it.
+// J: half its length, K: half the wedge hole, U: depth of the tongues, F: the slope's height
+// at its tip, Y: where a tongue steps back, Z: half the tab that shows on the face.
+const float jJ=1.4,jK=.12,jU=.16,jF=.05,jY=-.17,jZ=.17,FOOT=2.15,TOP=3.6;
 
 // Timber. x: darkness, y: height, z: knot, w: crack
 vec4 wd(vec3 p,Wd W){
@@ -46,12 +49,20 @@ vec4 wd(vec3 p,Wd W){
 }
 
 float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
-// distance to the line where old timber meets new
-float seam(vec2 p){
-  float d=min(seg(p,vec2(jJ-jU,-.5),vec2(jJ,-.25)),seg(p,vec2(jJ,-.25),vec2(jK,-.12)));
-  d=min(d,min(seg(p,vec2(jK,-.12),vec2(-jK,-.12)),seg(p,vec2(-jK,-.12),vec2(-jK,.12))));
-  return min(d,min(seg(p,vec2(-jK,.12),vec2(-jJ,.25)),seg(p,vec2(-jJ,.25),vec2(-jJ+jU,.5))));
+// distance to the line where old timber meets new, on the outside of the post
+float cut(vec2 p){
+  float d=min(seg(p,vec2(jJ-jU,-.5),vec2(jJ-jU,jY)),seg(p,vec2(jJ-jU,jY),vec2(jJ,jY)));
+  d=min(d,min(seg(p,vec2(jJ,jY),vec2(jJ,jF)),seg(p,vec2(jJ,jF),vec2(jK,jK))));
+  return min(d,min(seg(p,vec2(jK,jK),vec2(jK,-jK)),seg(p,vec2(jK,-jK),vec2(-jK,-jK))));
 }
+float seam(vec3 p){
+  if(abs(p.z)>.499)return min(cut(p.xy),cut(-p.xy)); // both halves are the same shape, turned about
+  if(abs(p.y)<.499)return 9.;
+  vec2 q=vec2(p.y<0.?p.x:-p.x,abs(p.z));
+  return min(seg(q,vec2(jJ-jU,.5),vec2(jJ-jU,jZ)),min(seg(q,vec2(jJ-jU,jZ),vec2(jJ,jZ)),seg(q,vec2(jJ,jZ),vec2(jJ,0.))));
+}
+// how far to the nearest corner, so the live timber can catch light along its edges
+float arris(vec3 p){return min(seam(p),abs(p.z)>.499?.5-abs(p.y):.5-abs(p.z));}
 Mt skin(vec3 p,vec4 w,Wd W){
   Mt m;vec3 c=mix(W.a,W.b,w.x);
   c=mix(c,W.b*.62,w.z*.55);
@@ -67,7 +78,7 @@ Mt skin(vec3 p,vec4 w,Wd W){
 vec4 mark(vec3 p,Wd W){
   if(W.age<.5)return vec4(0);
   vec2 u=vec2(-1);float k=(p.x-jK)/(jJ-jK);
-  if(k>0.&&k<1.&&abs(p.z)<.46&&abs(p.y+.12+.13*k)<.02)u=vec2(.5-p.z/.8,.5-(p.x-.375)/.427);
+  if(k>0.&&k<1.&&abs(p.z)<.46&&abs(p.y-jK+(jK-jF)*k)<.02)u=vec2(.5-p.z/.8,.5-(p.x-.375)/.427);
   if(all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1))))return texture2D(uMark,vec2(u.x*.5,u.y))*vec4(1,1,1,1);
   if(p.y<-.49&&uLit<.99){u=vec2(.5+p.z/.86,.5-(p.x+.55)/.46);
     if(all(greaterThan(u,vec2(0)))&&all(lessThan(u,vec2(1))))return vec4(texture2D(uMark,vec2(.5+u.x*.5,u.y)).rgb,-texture2D(uMark,vec2(.5+u.x*.5,u.y)).a);}
@@ -130,7 +141,7 @@ export const dress=(m,name,surf,uniforms)=>{
     s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
     const at=(k,v)=>{s.fragmentShader=s.fragmentShader.replace(`#include <${k}>`,`#include <${k}>\n${v}`)};
     s.fragmentShader=`varying vec3 vP;\n${LIB}\n`+s.fragmentShader;
-    at('color_fragment',`Mt mt=${surf};diffuseColor.rgb=mt.c;${name==='floor'?'diffuseColor.a=floorFade(vec2(vP.x,-vP.y));':''}`);
+    at('color_fragment',`Mt mt=${surf};${/^wood[01]/.test(name)?'{float e=clamp(arris(vP)/.026,0.,1.);mt.h-=.011*(1.-e)*(1.-e);mt.c*=1.-.58*uShut*(1.-smoothstep(.002,.009,seam(vP)));}':''}diffuseColor.rgb=mt.c;${name==='floor'?'diffuseColor.a=floorFade(vec2(vP.x,-vP.y));':''}`);
     at('roughnessmap_fragment','roughnessFactor=mt.r;');
     at('metalnessmap_fragment','metalnessFactor=mt.m;');
     at('normal_fragment_maps',`{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
@@ -147,7 +158,7 @@ precision highp float;precision highp int;
 ${LIB}${ENV}
 varying vec2 vUv;
 uniform sampler2D uPrev,uGobo;uniform mat4 uPI,uCW,uLM;
-uniform vec3 uLP,uLD,uLC,uMT;uniform mat3 uMR;uniform float uFd,uLift,uPz,uN,uCosO,uCosI,uEI;uniform vec2 uRes;
+uniform vec3 uLP,uLD,uLC,uMT;uniform mat3 uMR;uniform vec3 uUp;uniform float uFd,uPz,uN,uCosO,uCosI,uEI;uniform vec2 uRes;
 const float PI=3.14159265,FY=-FOOT-.62;const vec3 CS=vec3(0.,-FOOT-.29,0.),SR=vec3(1.28,.42,1.16);
 uint sd;int dm=0;
 float pc(){sd=sd*747796405u+2891336453u;uint w=((sd>>((sd>>28u)+4u))^sd)*277803737u;return min(float((w>>22u)^w)/4294967296.,.99999);}
@@ -156,34 +167,51 @@ const float AL[12]=float[12](.41421356,.73205081,.23606798,.64575131,.31662479,.
 float rn(){if(dm<12){float o=pc();o=fract(o+uN*AL[dm]);dm++;if(dm==12)sd^=uint(uN)*2654435769u;return min(o,.99999);}return pc();}
 vec3 toP(vec3 p){return (p-uMT)*uMR;} // room to timber
 
-void poly(float len,out vec2 v[9]){v=vec2[9](vec2(-len,-.5),vec2(jJ-jU,-.5),vec2(jJ,-.25),vec2(jK,-.12),vec2(-jK,-.12),vec2(-jK,.12),vec2(-jJ,.25),vec2(-jJ+jU,.5),vec2(-len,.5));}
-bool prism(vec3 o,vec3 d,float len,inout float t,inout vec3 n){
-  vec2 v[9];poly(len,v);bool h=false;
-  for(int i=0;i<9;i++){vec2 a=v[i],e=v[i==8?0:i+1]-a,m=vec2(e.y,-e.x);float q=dot(d.xy,m);if(abs(q)<1e-7)continue;
+bool slab(vec3 o,vec3 d,vec3 lo,vec3 hi,inout float t,inout vec3 n){
+  vec3 iv=1./(d+vec3(lessThan(abs(d),vec3(1e-8)))*1e-8),a=(mix(lo,hi,vec3(lessThan(d,vec3(0))))-o)*iv,b=(mix(hi,lo,vec3(lessThan(d,vec3(0))))-o)*iv;
+  float x=max(a.x,max(a.y,a.z)),y=min(b.x,min(b.y,b.z));if(x>=y||x<8e-4||x>=t)return false;
+  t=x;n=x==a.x?vec3(-sign(d.x),0,0):x==a.y?vec3(0,-sign(d.y),0):vec3(0,0,-sign(d.z));return true;}
+// The body of one half, then its tab and the two lips either side of its slot.
+void poly(float len,out vec2 v[11]){v=vec2[11](vec2(-len,-.5),vec2(jJ-jU,-.5),vec2(jJ-jU,jY),vec2(jJ,jY),vec2(jJ,jF),vec2(jK,jK),vec2(jK,-jK),vec2(-jK,-jK),vec2(-jJ,-jF),vec2(-jJ,.5),vec2(-len,.5));}
+bool post(vec3 o,vec3 d,float len,inout float t,inout vec3 n){
+  vec2 v[11];poly(len,v);bool h=false;
+  for(int i=0;i<11;i++){vec2 a=v[i],e=v[i==10?0:i+1]-a,m=vec2(e.y,-e.x);float q=dot(d.xy,m);if(abs(q)<1e-7)continue;
     float s=dot(a-o.xy,m)/q;if(s<8e-4||s>t)continue;float k=dot(o.xy+d.xy*s-a,e)/dot(e,e);
     if(k<0.||k>1.||abs(o.z+d.z*s)>.5)continue;t=s;n=vec3(normalize(m),0.);h=true;}
   for(int j=0;j<2;j++){float z=j==0?.5:-.5;if(abs(d.z)<1e-6)continue;float s=(z-o.z)/d.z;if(s<8e-4||s>t)continue;
     vec2 r=o.xy+d.xy*s;bool c=false;
-    for(int i=0;i<9;i++){vec2 a=v[i],b=v[i==8?0:i+1];if((a.y>r.y)!=(b.y>r.y)&&r.x<(b.x-a.x)*(r.y-a.y)/(b.y-a.y)+a.x)c=!c;}
+    for(int i=0;i<11;i++){vec2 a=v[i],b=v[i==10?0:i+1];if((a.y>r.y)!=(b.y>r.y)&&r.x<(b.x-a.x)*(r.y-a.y)/(b.y-a.y)+a.x)c=!c;}
     if(c){t=s;n=vec3(0,0,z*2.);h=true;}}
+  if(slab(o,d,vec3(jJ-jU-.001,-.5,-jZ),vec3(jJ,jY+.001,jZ),t,n))h=true;
+  if(slab(o,d,vec3(-jJ-.001,-jY,jZ),vec3(-jJ+jU,.5,.5),t,n))h=true;
+  if(slab(o,d,vec3(-jJ-.001,-jY,-.5),vec3(-jJ+jU,.5,-jZ),t,n))h=true;
   return h;
 }
 // round the corners off a touch
 vec3 ease(vec3 p,vec3 n,float len){const float B=.024;
-  if(abs(n.z)>.5){vec2 v[9];poly(len,v);float d=9.;vec2 mm=vec2(0);
-    for(int i=0;i<9;i++){vec2 a=v[i],b=v[i==8?0:i+1],e=b-a;float s=seg(p.xy,a,b);if(s<d){d=s;mm=normalize(vec2(e.y,-e.x));}}
+  if(abs(n.z)>.5){
+    if(abs(p.z)<.499)return n;
+    vec2 v[13]=vec2[13](vec2(-len,-.5),vec2(jJ-jU,-.5),vec2(jJ-jU,jY),vec2(jJ,jY),vec2(jJ,jF),vec2(jK,jK),vec2(jK,-jK),vec2(-jK,-jK),vec2(-jJ,-jF),vec2(-jJ,-jY),vec2(-jJ+jU,-jY),vec2(-jJ+jU,.5),vec2(-len,.5));
+    float d=9.;vec2 mm=vec2(0);
+    for(int i=0;i<13;i++){vec2 a=v[i],b=v[i==12?0:i+1],e=b-a;float s=seg(p.xy,a,b);if(s<d){d=s;mm=normalize(vec2(e.y,-e.x));}}
     if(d<B)n=normalize(n+vec3(mm,0.)*(1.-d/B)*.9);
   }else{float d=.5-abs(p.z);if(d<B)n=normalize(n+vec3(0,0,sign(p.z))*(1.-d/B)*.9);}
   return n;}
+// The wedge narrows toward the end that goes in first.
+bool wedge(vec3 o,vec3 d,inout float t,inout vec3 n){
+  const float L=.68,M=.096,S=.0235;float x=-1e3,y=1e3;vec3 m=vec3(0);
+  for(int i=0;i<6;i++){vec3 q=i==0?vec3(1,0,-S):i==1?vec3(-1,0,-S):i==2?vec3(0,1,-S):i==3?vec3(0,-1,-S):i==4?vec3(0,0,1):vec3(0,0,-1);
+    float w=(i<4?M:L)-dot(q,o),k=dot(q,d);if(abs(k)<1e-7){if(w<0.)return false;continue;}
+    float s=w/k;if(k<0.){if(s>x){x=s;m=q;}}else y=min(y,s);}
+  if(x>=y||x<8e-4||x>=t)return false;t=x;n=normalize(m);return true;}
 
 vec3 loL(vec3 p){return vec3(p.y,-p.x,p.z);}  vec3 loW(vec3 p){return vec3(-p.y,p.x,p.z);}
 vec3 upL(vec3 p){return vec3(-p.y,p.x,p.z);}  vec3 upW(vec3 p){return vec3(p.y,-p.x,p.z);}
 int hit(vec3 o,vec3 d,out float t,out vec3 n){
   t=1e3;int id=0;vec3 m=vec3(0),oo=toP(o),dd=d*uMR;n=m;
-  if(prism(loL(oo),loL(dd),FOOT,t,m)){id=1;n=uMR*loW(m);}
-  if(prism(upL(oo-vec3(0,uLift,0)),upL(dd),TOP,t,m)){id=2;n=uMR*upW(m);}
-  {vec3 b=vec3(.108,.108,.68),c=oo-vec3(0,0,uPz),iv=1./dd,a=(-b*sign(dd)-c)*iv,z=(b*sign(dd)-c)*iv;float x=max(a.x,max(a.y,a.z)),y=min(z.x,min(z.y,z.z));
-    if(x<y&&x>8e-4&&x<t){t=x;id=3;n=uMR*(x==a.x?vec3(-sign(dd.x),0,0):x==a.y?vec3(0,-sign(dd.y),0):vec3(0,0,-sign(dd.z)));}}
+  if(post(loL(oo),loL(dd),FOOT,t,m)){id=1;n=uMR*loW(m);}
+  if(post(upL(oo-uUp),upL(dd),TOP,t,m)){id=2;n=uMR*upW(m);}
+  if(wedge(oo-vec3(0,0,uPz),dd,t,m)){id=3;n=uMR*m;}
   {vec3 c=(o-CS)/SR,e=d/SR;float A=dot(e,e),B=dot(c,e),C=dot(c,c)-1.,D=B*B-A*C;if(D>0.){D=sqrt(D);
     float a=(-B-D)/A,b=(-B+D)/A;float oy=o.y-CS.y;
     if(a>1e-3&&a<t&&oy+d.y*a<.3){t=a;id=4;n=normalize((o+d*a-CS)/(SR*SR));}
@@ -193,7 +221,7 @@ int hit(vec3 o,vec3 d,out float t,out vec3 n){
 }
 const Wd W0=${w0};const Wd W1=${w1};const Wd W2=${w2};
 Mt matAt(int id,vec3 p){
-  if(id<4){vec3 l=toP(p);if(id==1)return look(loL(l),W0);if(id==2)return look(upL(l-vec3(0,uLift,0)),W1);return look(vec3(l.z-uPz,l.y,-l.x),W2);}
+  if(id<4){vec3 l=toP(p);if(id==1)return look(loL(l),W0);if(id==2)return look(upL(l-uUp),W1);return look(vec3(l.z-uPz,l.y,-l.x),W2);}
   if(id==4)return stoneM(p-CS);
   return floorM(p.xz);
 }
@@ -215,7 +243,7 @@ void main(){
     vec3 p=ro+rd*t;Mt m=matAt(id,p);
     if(id==5&&b==0)A=floorFade(p.xz);
     vec3 g=n;
-    if(id<3){vec3 l=toP(p),q=id==1?loL(l):upL(l-vec3(0,uLift,0)),e=n*uMR;e=id==1?loW(ease(q,loL(e),FOOT)):upW(ease(q,upL(e),TOP));n=uMR*e;if(max(abs(q.y),abs(q.z))>.499&&seam(q.xy)<.0065)m.c*=.4;}
+    if(id<3){vec3 l=toP(p),q=id==1?loL(l):upL(l-uUp),e=n*uMR;e=id==1?loW(ease(q,loL(e),FOOT)):upW(ease(q,upL(e),TOP));n=uMR*e;m.c*=1.-.64*uShut*(1.-smoothstep(.003,.0085,seam(q)));}
     vec3 cn=n;
     if(b==0){vec3 a,c;basis(g,a,c);const float e=.0045;float ha=matAt(id,p+a*e).h,hc=matAt(id,p+c*e).h;n=normalize(n-(a*(ha-m.h)+c*(hc-m.h))/e*.55);}
     float nv=dot(n,-rd);if(nv<.02){n=normalize(n-rd*(.04-nv));nv=max(dot(n,-rd),.02);}

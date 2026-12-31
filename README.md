@@ -1,6 +1,6 @@
 # [meeker.io](https://meeker.io)
 
-John Meeker’s personal site. The opening scene is a Japanese timber joint you can take apart. The light follows the visitor’s clock. Each project has a small Three.js model you can turn by hand.
+John Meeker’s personal site. The opening scene is a kanawa tsugi, a Japanese joint for mending old posts. The halves meet from the side, slide home and lock with a wedge. [shed.js](shed.js) builds it and [glsl.js](glsl.js) repeats the shape for the ray tracer. The light follows the visitor’s clock. Each project has a small Three.js model you can turn by hand.
 
 ## Add a project
 
