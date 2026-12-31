@@ -98,6 +98,11 @@ assert.deepEqual([2000,2026,2030,2036,2100].map(patina),[0,0,.4,1,1]);
 console.log('Foil clearance, trace resolution and patina checked');
 
 const source = read('shed.js');
+// The live timber and the ray traced timber must be the same joint.
+const cuts=source.match(/const J=.*FOOT=[\d.]+/)[0].match(/-?[\d.]+/g).map(Number);
+const traced=read('glsl.js').match(/const float jJ=.*FOOT=[\d.]+/)[0].match(/=(-?[\d.]+)/g).map(n=>Number(n.slice(1)));
+assert.deepEqual(cuts,traced);
+assert.ok(cuts[2]>0 && cuts[2]<2*cuts[1],'the tongues must clear before the hooks meet');
 const pointerCode = source.slice(source.indexOf('let sx='),source.indexOf("cv.addEventListener('wheel'"));
 assert.ok(pointerCode.includes('pointerup'));
 const gestures = Function(`

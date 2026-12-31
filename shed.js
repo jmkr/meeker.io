@@ -22,7 +22,8 @@ let traceOK=R.extensions.has('EXT_color_buffer_float')||R.extensions.has('EXT_co
 // Two half-float accumulation buffers bound memory on high-DPI screens.
 const FLOAT=T.HalfFloatType;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.1,100),G=new T.Group();S.add(G);
-const J=1.4,K=.12,U=.11,FOOT=2.15,B=.022;
+// The joint is a kanawa tsugi. glsl.js describes the same shape to the ray tracer: change both together.
+const J=1.4,K=.12,U=.16,F=.05,Y=-.17,Z=.17,FOOT=2.15;
 
 // a different piece of timber for each day of the week: seed, then two knots [height, side, size]
 const TIMBER=[
@@ -61,18 +62,26 @@ const gobo=(()=>{const n=256,d=new Uint8Array(n*n*4),ss=(a,b,x)=>{const t=Math.m
 const NZ=(()=>{const n=128,d=new Uint8Array(n*n*n);for(let i=0,a=7;i<d.length;i++){a=Math.imul(a^a>>>15,a|1);a^=a+Math.imul(a^a>>>7,a|61);d[i]=(a=(a^a>>>14)+i*2654435769|0)>>>24}
   const t=new T.Data3DTexture(d,n,n,n);t.format=T.RedFormat;t.minFilter=t.magFilter=T.LinearFilter;t.wrapS=t.wrapT=t.wrapR=T.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t})();
 const TOP=3.6;
-const U1={uNz:{value:NZ},uLit:{value:1},uMark:{value:markTex}};
+const U1={uNz:{value:NZ},uLit:{value:1},uShut:{value:0},uMark:{value:markTex}};
 const col=(h,k)=>{const c=new T.Color(h).multiplyScalar(k);return{value:new T.Vector3(c.r,c.g,c.b)}};
 const LP=new T.Vector3(-5.5,5.5,7);
 const UE={uSky:col('#ffe2bd',.14),uGnd:col('#2a190d',.12),uWin:col(win,3.4),uRim:col('#c9b8a4',.8),uWinDir:{value:LP.clone().normalize()}};
 
+// Each half is three slices: the sides carry stepped tongues, the middle a tab that runs out to the face.
 const half=(len,i)=>{
-  const s=new T.Shape();[[-len,-.5],[J-U,-.5],[J,-.25],[K,-.12],[-K,-.12],[-K,.12],[-J,.25],[-J+U,.5],[-len,.5]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
-  const g=new T.ExtrudeGeometry(s,{depth:1-2*B,bevelThickness:B,bevelSize:B,bevelOffset:-B,bevelSegments:3});g.translate(0,0,-.5+B);return timber(g,i)};
+  const tip=[[K,K],[K,-K],[-K,-K],[-J,-F]];
+  const side=[[-len,-.5],[J-U,-.5],[J-U,Y],[J,Y],[J,F],...tip,[-J,-Y],[-J+U,-Y],[-J+U,.5],[-len,.5]];
+  const middle=[[-len,-.5],[J-U,-.5],[J,-.5],[J,F],...tip,[-J,.5],[-len,.5]];
+  const parts=[[side,-.5,-Z],[middle,-Z,Z],[side,Z,.5]].map(([v,z0,z1])=>{const s=new T.Shape();v.forEach(([x,y],k)=>k?s.lineTo(x,y):s.moveTo(x,y));
+    const g=new T.ExtrudeGeometry(s,{depth:z1-z0,bevelEnabled:false});g.translate(0,0,z0);return g});
+  const g=parts[0];for(const n of['position','normal','uv']){const a=parts.map(q=>q.getAttribute(n)),A=new Float32Array(a.reduce((t,q)=>t+q.array.length,0));let o=0;for(const q of a){A.set(q.array,o);o+=q.array.length}g.setAttribute(n,new a[0].constructor(A,a[0].itemSize))}
+  return timber(g,i)};
 const timber=(g,i)=>{const m=new T.Mesh(g,dress(new T.MeshPhysicalMaterial({clearcoat:.01,dithering:true}),'wood'+i+TIMBER[0],`look(vP,${woodSrc(W[i],T.Color)})`,U1));m.castShadow=m.receiveShadow=true;return m};
 const lo=half(FOOT,0),up=half(TOP,1);lo.rotation.z=Math.PI/2;up.rotation.z=-Math.PI/2;
 const kg=new T.ExtrudeGeometry((()=>{const a=K-.012,s=new T.Shape();s.moveTo(-.68,-a);s.lineTo(.68,-a);s.lineTo(.68,a);s.lineTo(-.68,a);return s})(),{depth:2*K-.024-.03,bevelThickness:.015,bevelSize:.015,bevelOffset:-.015,bevelSegments:2});
-kg.translate(0,0,-K+.027);const peg=timber(kg,2);peg.rotation.y=-Math.PI/2;
+kg.translate(0,0,-K+.027);
+{const v=kg.attributes.position;for(let i=0;i<v.count;i++){const k=(.096+.0235*v.getX(i))/.108;v.setY(i,v.getY(i)*k);v.setZ(i,v.getZ(i)*k)}kg.computeVertexNormals()} // it narrows toward the end that goes in first
+const peg=timber(kg,2);peg.rotation.y=-Math.PI/2;
 const sg=new T.SphereGeometry(1,128,72),sp=sg.attributes.position;for(let i=0;i<sp.count;i++)sp.setXYZ(i,sp.getX(i)*1.28,Math.min(sp.getY(i)*.42,.3),sp.getZ(i)*1.16);sg.computeVertexNormals();
 const stone=new T.Mesh(sg,dress(new T.MeshStandardMaterial({dithering:true}),'stone','stoneM(vP)',U1));stone.position.y=-FOOT-.29;stone.castShadow=stone.receiveShadow=true;
 G.add(lo,up,peg);S.add(stone);
@@ -97,7 +106,7 @@ float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
 gl_FragColor=vec4(clamp(gl_FragColor.rgb+g/200.,0.,1.)*al,al);}`});
 const quad=m=>{const s=new T.Scene();s.add(new T.Mesh(flat,m));return s},mixS=quad(mix);
 let tr=null,trS=null;
-const UT={uPrev:{value:null},uGobo:{value:gobo},uPI:{value:cam.projectionMatrixInverse},uCW:{value:cam.matrixWorld},uLM:{value:key.shadow.matrix},uLP:{value:key.position},uLD:{value:new T.Vector3()},uLC:{value:new T.Vector3()},uMR:{value:new T.Matrix3()},uMT:{value:new T.Vector3()},uFd:{value:14.3},uLift:{value:0},uPz:{value:0},uN:{value:0},uCosO:{value:Math.cos(.36)},uCosI:{value:Math.cos(.36*.45)},uEI:{value:1},uRes:{value:new T.Vector2()}};
+const UT={uPrev:{value:null},uGobo:{value:gobo},uPI:{value:cam.projectionMatrixInverse},uCW:{value:cam.matrixWorld},uLM:{value:key.shadow.matrix},uLP:{value:key.position},uLD:{value:new T.Vector3()},uLC:{value:new T.Vector3()},uMR:{value:new T.Matrix3()},uMT:{value:new T.Vector3()},uFd:{value:14.3},uUp:{value:new T.Vector3()},uPg:{value:new T.Vector3()},uN:{value:0},uCosO:{value:Math.cos(.36)},uCosI:{value:Math.cos(.36*.45)},uEI:{value:1},uRes:{value:new T.Vector2()}};
 const show=k=>{mix.uniforms.k.value=k;R.setRenderTarget(null);R.render(mixS,eye)};
 
 // ── State ─────────────────────────────────────────────────────
@@ -110,18 +119,20 @@ const toScreen=(x,y,z)=>{const v=new T.Vector3(x,y,z).applyMatrix4(G.matrixWorld
 const over=v=>was<v&&cur>=v;
 
 const pose=()=>{
-  const a=ease(cl(0,.72,cur)),b=ease(cl(.62,1,cur));
-  up.position.y=(1-a)*2.1+Math.max(0,kick)*.05;peg.position.z=(1-b)*2.3+.06;
-  Q.copy(Tq).multiply(qa.setFromAxisAngle(YA,.98-.46*ease(cur)+yaw));if(lean)Q.premultiply(qa.setFromAxisAngle(ZA,lean));
+  // Hooked halves can't pull straight apart. They meet from the side, slide home, then the wedge locks them.
+  const a=ease(cl(0,.5,cur)),b=ease(cl(.72,1,cur)),apart=.8*(1-a),clear=cl(.34,.8,apart);
+  up.position.x=-apart;up.position.y=(.2+.5*clear*clear*(3-2*clear))*(1-ease(cl(.48,.72,cur)))+Math.max(0,kick)*.05*(cur<.5?1:0);peg.position.set(.6*(1-ease(cl(.58,.75,cur))),0,(1-b)*1.24+.06);
+  Q.copy(Tq).multiply(qa.setFromAxisAngle(YA,.34+.18*ease(cur)+yaw));if(lean)Q.premultiply(qa.setFromAxisAngle(ZA,lean));
   G.quaternion.copy(Q);G.position.copy(PL).sub(v3.copy(PL).applyQuaternion(Q));G.position.y+=.85*fl;
-  const D=15*(1+fl*(wide()?.3:.5))*zm,near=(1-zm)*1.25;look.set(zc.x*near,-.05+kick*.05+fl*.95+(zc.y+.05)*near,0);
+  const D=15*(1+fl*(wide()?.3:.5))*zm,near=(1-zm)*1.25;look.set(zc.x*near-(wide()?0:.13*(1-a)),-.05+kick*.05+fl*.95+(zc.y+.05)*near,0);
   cam.position.set(look.x,look.y+(2.15+pitch*7)/15*D+kick*-.03,D);cam.lookAt(look);
   key.position.set(LP.x-.9+1.8*cur,LP.y,LP.z);  // the sun moves on as you scroll
   key.color.copy(cMoon).lerp(cBase,lit);key.intensity=KEY*(.085+.915*lit);S.environmentIntensity=.16+.84*lit;
   boom.intensity=flashK*2.2*(1.6-lit*.6);
-  U1.uLit.value=lit;
+  U1.uLit.value=lit;U1.uShut.value=1-cl(0,.12,apart+up.position.y);
 };
 const events=()=>{
+  if(over(.42))sound.tok(.72); // the cheeks meet
   if(over(.7)){air.puff([toScreen(0,1.3,.5),toScreen(0,-1.3,.5),toScreen(0,0,.5)],38);kv=1;sound.thunk();buzz(18);}
   if(over(.82))sound.tok(.9);if(over(.92))sound.tok(1);if(over(.985)){air.puff([toScreen(0,0,.7)],14);sound.tok(1.12);kv=.45;buzz(9)}
   was=cur;
@@ -182,7 +193,7 @@ const startTrace=async()=>{
   // Keep what this device already taught us. Only a bigger picture raises it.
   strips=Math.max(strips,initial);
   if(acA.width!==w||acA.height!==h){acA.setSize(w,h);acB.setSize(w,h)}
-  UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uLift.value=up.position.y;UT.uPz.value=peg.position.z;UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
+  UT.uRes.value.set(w,h);UT.uMR.value.setFromMatrix4(G.matrixWorld);UT.uMT.value.setFromMatrixPosition(G.matrixWorld);UT.uFd.value=cam.position.distanceTo(look)-.7*zm;UT.uUp.value.copy(up.position);UT.uPg.value.copy(peg.position);UT.uLD.value.copy(key.position).negate().normalize();UT.uEI.value=S.environmentIntensity;
   UT.uLC.value.set(key.color.r,key.color.g,key.color.b).multiplyScalar(key.intensity);
   traceStart=performance.now();tn=0;strip=0;tOn=true;tLast=0;tSlow=tCount=0;requestAnimationFrame(now=>trace(now,ticket));
 };
@@ -243,7 +254,7 @@ pull.addEventListener('click',()=>{if(pull.dataset.done){delete pull.dataset.don
 const flip=()=>{tapScroll=-pin.getBoundingClientRect().top;tap=(tap??cur)>.5?0:1;if(!tap)sound.scrape();go()};
 const rc=new T.Raycaster(),ndc=new T.Vector2();
 const what=(x,y)=>{const r=cv.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,1-(y-r.top)/r.height*2);rc.setFromCamera(ndc,cam);const h=rc.intersectObjects([lo,up,peg,stone],false)[0];if(!h)return null;
-  if(h.object===up){const p=up.worldToLocal(h.point.clone()),k=(p.x-K)/(J-K);if(k>-.05&&k<.6&&Math.abs(p.y+.12+.13*k)<.03&&.5-p.z/.8>.55)return'paw'}
+  if(h.object===up){const p=up.worldToLocal(h.point.clone()),k=(p.x-K)/(J-K);if(k>-.05&&k<.6&&Math.abs(p.y-K+(K-F)*k)<.03&&.5-p.z/.8>.55)return'paw'}
   return h.object===stone?'stone':'wood'};
 let knocks=0,knockT=0,chimes=0;
 const poke=(x,y)=>{
@@ -281,8 +292,8 @@ document.addEventListener('touchend',()=>{if(touched&&!quiet)sound.wake()},{pass
 cv.addEventListener('keydown',e=>{const v={ArrowLeft:-.06,ArrowRight:.06}[e.key];if(v)vel=v;else if(e.key==='Enter'){wakeSound();flip()}else return;e.preventDefault();go()});
 
 // ── New Year ──────────────────────────────────────────────────
-const Y=()=>new Date().getFullYear();let y0=Y();const nye=()=>{const d=new Date();return(d.getMonth()===11&&d.getDate()===31&&d.getHours()>=18)||(d.getMonth()===0&&d.getDate()===1&&d.getHours()<3)};
-setInterval(()=>{if(Y()!==y0){y0=Y();if(still||!onScreen||document.hidden)return;for(let i=0;i<26;i++)setTimeout(()=>air.rocket(i%3===0),i*rnd(260,420))}else if(nye()&&onScreen&&!document.hidden&&!still&&Math.random()<.08)air.rocket(false)},1000);
+const thisYear=()=>new Date().getFullYear();let y0=thisYear();const nye=()=>{const d=new Date();return(d.getMonth()===11&&d.getDate()===31&&d.getHours()>=18)||(d.getMonth()===0&&d.getDate()===1&&d.getHours()<3)};
+setInterval(()=>{if(thisYear()!==y0){y0=thisYear();if(still||!onScreen||document.hidden)return;for(let i=0;i<26;i++)setTimeout(()=>air.rocket(i%3===0),i*rnd(260,420))}else if(nye()&&onScreen&&!document.hidden&&!still&&Math.random()<.08)air.rocket(false)},1000);
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTrace();else if(!busy)settle()});
 
@@ -293,5 +304,6 @@ S.updateMatrixWorld();R.setRenderTarget(live);await R.compileAsync(S,cam).catch(
 size();new ResizeObserver(()=>{if(stage.clientWidth!==air.w||stage.clientHeight!==air.h)size()}).observe(stage);addEventListener('scroll',read,{passive:true});
 new IntersectionObserver(e=>{onScreen=e.at(-1).isIntersecting;air.show(onScreen);if(!onScreen)stopTrace();else if(!busy){if(R.getPixelRatio()!==sharp())size();else settle()}}).observe(stage);
 air.run();cv.classList.add('on');root.classList.add('on3d');
-if(!still)setTimeout(()=>{if(held===null&&!touched){vel=.024;go()}},900); // a small turn, so people know it moves
+// a small sway and back, so people know it moves
+if(!still)[[900,-.0085],[1750,.0085]].forEach(([t,v])=>setTimeout(()=>{if(held===null&&!touched&&want===0){vel=v;go()}},t));
 self.shed={dog:()=>air.dog(),lights,fireworks:show10,spin:v=>{vel=v||.3;go()},open:()=>{tap=0;go()},shut:()=>{tap=1;go()}};
