@@ -1,4 +1,5 @@
 [
+  { "name": "1965 GTO", "url": "https://gto.meeker.io", "model": "gto" },
   { "name": "Jetrassic", "url": "https://jetrassic.meeker.io", "model": "fossil" },
   { "name": "Fetch 50", "url": "https://fetch50.meeker.io", "model": "plate" },
   { "name": "Jet Lag", "url": "https://jetlag.meeker.io", "model": "plane" },

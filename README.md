@@ -25,6 +25,7 @@ Leave out `model` and Jet peeks over a wooden sign with the initials of the firs
 
 | Key | Miniature | Project |
 | --- | --- | --- |
+| `gto` | Light blue convertible | 1965 GTO |
 | `fossil` | Dinosaur skull | Jetrassic |
 | `plate` | License plate | Fetch 50 |
 | `plane` | Jet in a propeller plane | Jet Lag |

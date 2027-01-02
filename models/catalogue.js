@@ -3,10 +3,11 @@ import {plate} from './plate.js';
 import {plane} from './plane.js';
 import {cards} from './cards.js';
 import {shop} from './shop.js';
+import {gto} from './gto.js';
 import {gold, pine, walnut, group, oval, block, enamel, plinth} from './kit.js';
 import {jet, paws} from './jet.js';
 
-export const builders = {fossil,plate,plane,cards,shop};
+export const builders = {fossil,plate,plane,cards,shop,gto};
 // A new project needs no model code. Jet peeks over a little sign.
 function keepsake(p) {
   plinth(p, pine);
